@@ -1,0 +1,50 @@
+title: From giving Claude one piece of work to that work done at the last station
+slug: interview-0614dff8
+priority: P1
+after: []
+stages:
+  - id: give-work
+    name: The owner gives Claude a piece of work
+    done_when: >-
+      After the owner gives Claude in chat one piece of work for their line,
+      the screen shows that work at the first station of the line, waiting
+      there to be worked, with the line as it was set up and nothing marking
+      any other station; a line with no stations refuses the work, saying why,
+      and the screen shows no work; the screen is for looking only and offers
+      no button, field or link that gives work or moves it.
+  - id: steps-done
+    name: Claude does each step it is given
+    done_when: >-
+      After Claude asks what the next step is, does it and says how it ended,
+      for each step an agent or a script does, the screen shows the work at
+      the station it is at, with each step done there showing who did it and
+      how it ended, and shows the work at the next station once the steps
+      there have ended well; Claude saying that a step ended when it is not
+      the next step is refused, and the screen shows the work unmoved; the
+      screen shows the work moving without the owner asking for it by hand
+      where the page can do that, and otherwise as it is on the next look.
+  - id: owner-step
+    name: Claude asks the owner at a step that is theirs
+    done_when: >-
+      When the next step is one a human does, Claude asks that person in chat
+      and the screen shows the work waiting at that step, with the person's
+      name where one was given and no sign that the step ended; it stays there,
+      whatever else Claude says, until the owner has answered in chat and
+      Claude has said how the step ended with that answer, and then the screen
+      shows the step as done by that person and the work moved on.
+  - id: send-back-run
+    name: A step sends the work back
+    done_when: >-
+      When a step ends in an outcome the line sends back, the screen shows the
+      work back at the station the line says, with what the steps already done
+      still shown there and the send-back shown on the station it came from,
+      and the work goes forward again from that station through its steps; a
+      station the work was never sent back from shows no send-back.
+  - id: work-done
+    name: The work reaches the last station
+    done_when: >-
+      After the last station's steps have ended well, the screen shows the work
+      done at the last station, with every step it went through, who did each
+      and how each ended, and no step left to do; when Claude asks for the
+      next step it is told there is none, and the screen still shows the work
+      done and offers no control that changes it.
