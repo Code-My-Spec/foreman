@@ -1,8 +1,0 @@
-{
-  "name": "foreman-browser",
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "@playwright/test": "1.65.2"
-  }
-}
