@@ -7,7 +7,10 @@ export default defineConfig({
   fullyParallel: false, // a journey's stages run in order
   timeout: 60_000,
   expect: { timeout: 5_000 },
-  reporter: [['list']],
+  // The loop reads each stage's result from a CTRF report in the folder it names; one file a walk.
+  reporter: process.env.WALK_REPORT_DIR
+    ? [['list'], ['./ctrf-reporter.ts', { file: `${process.env.WALK_REPORT_DIR}/walk-${process.pid}.ctrf.json` }]]
+    : [['list']],
   use: {
     baseURL: process.env.BASE_URL,
     trace: 'retain-on-failure',

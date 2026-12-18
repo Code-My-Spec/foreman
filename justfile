@@ -61,7 +61,7 @@ copy-setup:
 # `just run "$(mktemp -d)" stories::task_title`. A journey's tests walk the
 # app in a browser, so the app is built first.
 run _loop_dir *filter: walk-build
-    {{evidence}} run nextest --junit {{quote(junit)}} --scan tests -- cargo nextest run --features server --no-fail-fast {{filter}}
+    WALK_REPORT_DIR={{quote(_loop_dir)}} {{evidence}} run nextest --junit {{quote(junit)}} --scan tests -- cargo nextest run --features server --no-fail-fast {{filter}}
 
 # Format, then clippy on each half with warnings refused, then the enforcer,
 # each as SARIF evidence.
