@@ -26,3 +26,16 @@ Journey: `interview-d7e76682`, 3 stages, 7 tasks. The tests are in `browser/test
 - [X] T207 [interview-d7e76682] Run the tests, nextest, fmt and clippy: the desk tools and the screen of work are as they were; remove any `tests/common/` given that only built a line through chat tools if the tester's tests no longer use it (`src/server/givens.rs`) (stage 3 desk-kept)
 
 Passing the three stage tests is the work.
+
+## interview-2ad0650a
+
+Journey: `interview-2ad0650a`, 2 stages, 6 tasks. The tests are in `browser/tests/interview-2ad0650a.spec.ts` and `tests/journeys/interview_2ad0650a.rs`. Numbering carries on at T301. Built on `desk` and `plant` as they stand; no screen part is added.
+
+- [X] T301 [interview-2ad0650a] `plant`: `Plant::attach(opened)` reads the folder's `plant.db.port`; when `GET /travelers` at that port answers within a few seconds it returns a `Plant` with no children and `started = false`, writing and deleting nothing; otherwise none (`src/server/plant.rs`) (stage 1 running-factory-kept)
+- [X] T302 [interview-2ad0650a] `plant::start` tries `attach` first, and only when nothing answers removes the stale port file and starts `harness serve` and `harness work`, with `started = true`; the port file of an answering factory is never deleted (`src/server/plant.rs`) (stage 1 running-factory-kept)
+- [X] T303 [interview-2ad0650a] `desk::start`: the reply to opening a running factory says it is using the factory already running and started nothing; otherwise the reply is as now (`src/server/desk.rs`) (stage 1 running-factory-kept)
+- [X] T304 [interview-2ad0650a] `plant`: the children start in a process group of their own, with a small `sh` watcher in a group of its own that waits until Foreman's pid is gone and then signals the children's group; `Drop` kills the watcher first, then the children; an attached `Plant` has nothing to stop (`src/server/plant.rs`) (stage 2 started-factory-stops)
+- [X] T305 [interview-2ad0650a] `desk::close()` takes the open folder out of its lock and drops it; a SIGTERM and SIGINT handler (`tokio::signal`) started in `server::run` calls it, then exits (`src/server/desk.rs`, `src/server/mod.rs`) (stage 2 started-factory-stops)
+- [X] T306 [interview-2ad0650a] Run the tests, nextest, fmt and clippy; check that no `harness` program is left from a walk; opening a different folder stops the factory Foreman started for the first and leaves an attached one alone (stages 1 running-factory-kept, 2 started-factory-stops)
+
+Passing the two stage tests is the work.

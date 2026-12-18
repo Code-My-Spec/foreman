@@ -51,6 +51,12 @@ fn loaded(o: &Open) -> Result<Factory> {
     Factory::load(o.opened.config.clone(), o.plant.travelers()?).map_err(Error::Refused)
 }
 
+/// Stops what Foreman started for the open folder, and forgets the folder. A
+/// factory it found already running is left running.
+pub fn close() {
+    drop(lock().take());
+}
+
 /// Whether a folder is open.
 pub fn is_open() -> bool {
     lock().is_some()
@@ -80,12 +86,15 @@ fn start(path: &str) -> Result<(String, String)> {
     drop(lock().take());
     let plant = Plant::start(&opened)?;
     let kinds = kinds(&opened.config);
-    let said = format!(
+    let mut said = format!(
         "Opened the factory: {} lines, {} workers, kinds of work {}.",
         opened.config.lines.len(),
         opened.config.workers.len(),
         kinds.join(", ")
     );
+    if !plant.started() {
+        said.push_str(" It is using the factory already running, and started nothing.");
+    }
     let at = opened.path.to_string_lossy().into_owned();
     *lock() = Some(Open { opened, plant });
     Ok((said, at))
