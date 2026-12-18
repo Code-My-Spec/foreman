@@ -363,3 +363,132 @@ screen refresh) is still open. The marketing factory is the real case to try by
 hand: kept running by its own `./up`, open it from Foreman, and see nothing
 second starts and its `./desk` still works; then stop Foreman and see it still
 answers.
+
+# Work `interview-360a9229`: the screen as a board
+
+One journey, five stages: rail-and-columns, work-cards, send-backs-on-rail,
+hold-and-crowd, board-stays-current. Nothing is added to what is kept, to the
+desk's tools or to `mcp`. Only how the screen is made changes.
+
+## Stack
+
+Unchanged: Rust, Dioxus SSR on the server, one self-contained HTML page
+(`GET /screen`, `ui://foreman/screen`). The page has no script, no link, no
+form, no button, no field. Inline `<style>` and inline `<svg>` only (an svg is
+a drawing, not a script). The factory library is not touched. Browser tests:
+Playwright through the Rust journey tests, `just walk-run tests/<journey>.spec`,
+as before; no stage depends on the date. A test's small factory gets enough
+stations, a send-back and eight works at one station from `tests/common` (the
+tester's).
+
+- **Keeping current**: `<meta http-equiv="refresh" content="3">` in the head.
+  It is not a script and keeps the page's place; a few seconds is the owner's
+  answer. If the chat's frame ignores it, the page is current on the next look;
+  recorded in Findings (the open point is the builder's to try).
+- **Light and dark**: CSS custom properties with `color-scheme: light dark` and
+  `@media (prefers-color-scheme: dark)`. No switch.
+- **Taken from the mocks** (`design/mock.html` rail, `design-kanban/mock.html`
+  cards): the colour tokens and band/rail/card shapes. Only waiting-on-a-person
+  is loud (amber tint, glow, a pulse on its dot, `prefers-reduced-motion` stills
+  it); working is blue, done is green, the hold is red. Marketing words from
+  the mocks are not copied.
+
+## Structure
+
+Dependencies as before: `pages` calls `desk` and `view`; `view` is plain data
+and reads `folder`. Nothing new.
+
+1. **`view`** (`view.rs`) owns what the board shows, as data, with the rules once:
+   - `FactoryView` gains `board: Board`; `workers`, `workflows`, `kinds` fields
+     are dropped from the page (kept only if `mcp`/`desk` use them; otherwise
+     removed with their view types).
+   - `Board { lines: Vec<BandView>, columns: Vec<Column>, backs: Vec<BackView>, back_lanes: usize, hold: HoldBoard }`.
+     - `BandView { name, from, span }`: a line's name over its stations' columns.
+     - `Column { station, who, steps: Vec<String>, cards: Vec<Card>, more_done: usize }`.
+       `who` is the station's worker (`nobody` when none). `steps` are the names
+       of the steps of the workflow the station runs (the first kind's route that
+       has the station), shown lighter.
+     - `Card { name, kind, state: Mood, words, who }`. `Mood` is `Working`,
+       `Waiting`, `Done`. `words` is "working", "waiting on <name>"
+       or "waiting on you", "done"; `who` the person for `Waiting`.
+       The rule that says a person's step is theirs is the existing one in
+       `work()`; it is not copied.
+   - Order in a column (`order_cards`): waiting cards first, then the rest, each
+     group by `position` (oldest first). Done cards sit in the last station's
+     column: the last station of the last line; only the latest five (highest
+     `position`) become cards, `more_done` is the count of the rest.
+   - Works not at the hold are placed by `station`; a work at a station no line
+     names (a broken folder) is placed in the first column rather than lost.
+   - Send-backs (`backs`): from `Stop.goes_back` of each kind's latest route,
+     only where the factory's own `on` says so and the target is a station of a
+     line; the same (from, to, outcome) from several kinds is one. Each gets a
+     `lane` by greedy interval colouring over the columns it spans, so two that
+     overlap take different lanes; `back_lanes` is the lane count. The label is
+     the outcome word.
+   - `HoldBoard { who, stopped: Vec<StoppedCard> }` where a card is
+     `{ name, kind, why }`, `why` the existing "step ended verdict: note" text
+     from `work()` (`stopped`). Works at the hold are not in any column.
+2. **`pages`** (`pages.rs`) draws it, nothing else:
+   `Page` (head: meta refresh, viewport, `<style>`), `Rail` (bands row; an
+   inline `<svg>` row of dots joined by a line, one dot for each column, with
+   one arc for each `BackView` at its lane's height and its word on the arc;
+   the svg `viewBox` is in column units so it stays aligned with the grid
+   whatever the window), `ColumnView` (station name, who, light steps list,
+   cards), `CardView`, `HoldPanel`. The empty screen keeps the words "No factory
+   is open. Ask Claude to open a factory folder." Few words: no headings
+   beyond the station, line and hold names; the screen's title is "Foreman".
+   Styles are a `const STYLE` string in `pages.rs` (or `style/`, if the build
+   already includes it inline).
+3. **`desk`, `mcp`, `plant`, `folder`, `store`**: unchanged, except that
+   `view::factory` is still the one call `desk`/`pages` make.
+
+### Layout rules (for fitting and crowding)
+
+- The board is a CSS grid, `grid-template-columns: repeat(N, minmax(8.5rem, 1fr))`,
+  so it uses the window's width. Bands and the rail are rows of the same grid.
+  Cards wrap their text (`overflow-wrap: anywhere`), so a long name never widens
+  a column. Only when N columns cannot fit at their minimum does the page scroll,
+  and then only the board, not the hold.
+- A column is a vertical flex stack with a gap; a card is compact (name and
+  kind on one row, the state word below), so eight at one station read in
+  order, the waiting ones on top. No inner scrolling and no truncation.
+- The hold is a panel below the board, apart, dashed border, with its own
+  `grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr))`: it wraps, so it
+  never needs a sideways scroll on a laptop width (about 1280 px, also checked
+  at 1024).
+
+## Data
+
+Nothing new is kept. No table, no migration. The board is made from the harness's
+`/config` and `/travelers` every time the page is asked for.
+
+## Pages
+
+`GET /screen` is the only page: the board for the open folder, or the empty
+words. `ui://foreman/screen` serves the same HTML. The page is current for a few
+seconds at a time by its meta refresh.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| rail-and-columns | `view::Board` (`lines`, `columns`, `steps`, `who`); `pages` `Rail`, `ColumnView`; empty screen words |
+| work-cards | `view::Card`, `order_cards`, done cap in the last column and `more_done`; `pages` `CardView` |
+| send-backs-on-rail | `view::backs` and its lanes; `pages` `Rail` arcs (svg) |
+| hold-and-crowd | `view::HoldBoard`; `pages` `HoldPanel`; grid and stack rules above |
+| board-stays-current | meta refresh in `Page`; colour tokens and `prefers-color-scheme`; no script, link, form, button or field; `desk` never writes the folder |
+
+## Tests this changes
+
+Earlier journeys' tests that read the old text list ("Line x", "Workflow x",
+"Kind of work", "sent back from ... to ...", the per-step rows) are the tester's
+to move to the board; the words that stay are the station names, a person's
+name in "waiting on <name>", "done", the hold's why, and the empty-screen words.
+`show_work` still lists a work's steps and notes in chat, so that detail is not
+lost, only moved off the screen.
+
+## Findings
+
+Not tried yet. To try by the builder: whether the chat's frame honours the meta
+refresh; how the board reads at 1024 and 1280 px, in light and dark, with the
+eight-at-one-station case (the owner's real factory).
