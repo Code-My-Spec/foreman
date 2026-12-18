@@ -1,12 +1,17 @@
 //! The server half: the app's rules and data, a module per record, and the
 //! router that carries the pages. Nothing here is compiled for the browser.
+pub mod book;
 #[cfg(debug_assertions)]
 pub mod givens;
 pub mod health;
+pub mod mcp;
+pub mod pages;
+pub mod store;
+pub mod view;
 
 use axum::{
     http::{HeaderName, HeaderValue},
-    routing::get,
+    routing::{get, post},
     Extension, Router,
 };
 use sqlx::SqlitePool;
@@ -23,6 +28,8 @@ pub enum Error {
     Refused(String),
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+    #[error(transparent)]
+    Stored(#[from] serde_json::Error),
 }
 
 /// What a server function answers with: a refusal's own words as a 422, and
@@ -60,7 +67,11 @@ pub async fn connect() -> anyhow::Result<SqlitePool> {
 /// The whole app on one database: the pages and their server functions, and
 /// `/health`. The tests build it on a database of their own.
 pub async fn router(db: SqlitePool) -> anyhow::Result<Router> {
-    let mut app = dioxus::server::router(crate::ui::App).route("/health", get(health::health));
+    let mut app = dioxus::server::router(crate::ui::App)
+        .route("/health", get(health::health))
+        // The screen, for looking only; Claude's tools, where every change is made.
+        .route("/screen", get(pages::screen))
+        .route("/mcp", post(mcp::handle));
     // Where a journey's walk starts after a stage.
     #[cfg(debug_assertions)]
     {
