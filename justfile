@@ -56,6 +56,11 @@ copy-setup:
     cargo fetch --locked
     just dx
 
+# The loop runs this in a work copy before removing it. A walk's database is
+# its own and goes when the walk ends, so nothing is left to take down.
+copy-teardown:
+    @true
+
 # Every test, a result per test as SARIF evidence. The loop runs this after QA
 # writes a test. Words after the folder choose tests by name:
 # `just run "$(mktemp -d)" stories::task_title`. A journey's tests walk the
