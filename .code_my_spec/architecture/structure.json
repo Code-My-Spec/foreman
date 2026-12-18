@@ -1,0 +1,9 @@
+{
+  "existing_violations": "block",
+  "acyclic": false,
+  "modules": [
+    {"name": "app", "namespaces": ["foreman"], "paths": ["src/**"], "exports": ["foreman::*"]},
+    {"name": "server", "parent": "app", "namespaces": ["foreman::server"], "paths": ["src/server/**"], "exports": ["foreman::server::*"], "may_depend_on": ["ui"]},
+    {"name": "ui", "parent": "app", "namespaces": ["foreman::ui"], "paths": ["src/ui/**"], "exports": ["foreman::ui::*"], "may_depend_on": ["server"]}
+  ]
+}
