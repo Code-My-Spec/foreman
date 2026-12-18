@@ -108,8 +108,13 @@ certify *_loop_dir:
 walk *args: walk-build
     just walk-run {{args}}
 
-# What a walk needs: Playwright and its browser, and the app as built.
-walk-build: dx
+# The factory's own `harness` program, built from the pinned factory repo (the
+# one Cargo.lock names), where Foreman starts it to run an opened folder.
+harness:
+    [ -x target/harness/bin/harness ] || cargo install --git https://github.com/Code-My-Spec/factory --rev 8ae55398b6636016e42fa58174f99fe666560528 --locked --root target/harness harness
+
+# What a walk needs: Playwright and its browser, the harness, and the app as built.
+walk-build: dx harness
     [ -d browser/node_modules ] || npm ci --prefix browser --silent
     cd browser && npx playwright install chromium >/dev/null
     {{dx}} build --web
@@ -125,6 +130,7 @@ walk-run *args:
     port="$(node -e 'const s = require("net").createServer().listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close(); })')"
     db="$(mktemp -d)"
     out="${CARGO_TARGET_DIR:-target}/dx/foreman/debug/web"
+    export HARNESS="${HARNESS:-$PWD/target/harness/bin/harness}"
     DATABASE_URL="sqlite:$db/walk.db?mode=rwc" IP=127.0.0.1 PORT=$port DIOXUS_PUBLIC_PATH="$out/public" "$out/server" > ".walk-server-$port.log" 2>&1 &
     trap "kill $!; rm -rf '$db'" EXIT
     for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$port/health" && break; sleep 1; done
