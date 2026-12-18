@@ -192,7 +192,17 @@ pub async fn waiting() -> Result<String> {
                         t.held_from.as_deref().unwrap_or("somewhere"),
                         last_note(t)
                     ));
-                } else if let Some(step) = f.waits(&t.key) {
+                } else if let Some(step) = f
+                    .waits(&t.key)
+                    // A person's step is theirs from the moment it is next, even
+                    // before the harness has set the work down to wait: the screen
+                    // says so, and so does this.
+                    .or_else(|| {
+                        (t.state != WorkState::Finished)
+                            .then(|| f.step(&t.key))
+                            .flatten()
+                    })
+                {
                     if let Actor::Human(who) = actor(&step.actor) {
                         lines.push(format!(
                             "{} ({}) waits at {} for {}: {}. {}",
