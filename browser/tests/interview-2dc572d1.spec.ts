@@ -3,11 +3,14 @@
 // There are no givens for this journey: a stage run alone first says what the stages before it said,
 // on an empty database; run together, each of those is said once.
 import { test, expect, type Page } from '@playwright/test';
+import { slide } from '../world';
 
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
 });
+// With SLIDES_DIR set (`just demo`), each stage leaves a picture of its last page.
+test.afterEach(async ({}, info) => slide(page, info));
 
 let rpcId = 0;
 async function say(page: Page, tool: string, args: Record<string, unknown>) {
