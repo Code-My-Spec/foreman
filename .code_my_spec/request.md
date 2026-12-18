@@ -83,3 +83,11 @@ Across the top, the lines as one rail running left to right: a dot for each stat
 Two mocks to take from, the rail from the first and the cards from the second:
 /private/tmp/claude-501/s/269498340212/scratchpad/design/mock.html
 /private/tmp/claude-501/s/269498340212/scratchpad/design-kanban/mock.html
+
+### Answers, round 1
+
+- Is this what you want built? Yes, that is right.
+- How soon should you see work move, without reloading? Within a few seconds.
+- Done works pile up in the last column. Show them all, or the latest few and a count? The latest few, and a count of the rest.
+- In a column, which card comes first? Waiting on a person first, then the oldest first.
+- Light or dark: should the board follow your computer's setting? Yes, follow my computer's setting.
