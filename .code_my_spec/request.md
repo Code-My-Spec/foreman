@@ -48,19 +48,12 @@
 
 ---
 
-# Take out what a step is told and given (interview-5e2bc4e1)
+# Take out the line-building tools and Foreman's own lines (interview-d7e76682)
 
-Remove, do not add. This follows interview-0614dff8 (open a factory folder and run it), so build it on top of that work once it has landed.
+An addition to interview-5e2bc4e1 (the removal), decided by the owner: make it part of that same work if it is not built yet, else a work right after it.
 
-Foreman should not know what a skill, a plugin, an MCP server or a prompt is. The factory library has the right shape: a step has a name, who does it and where it sends work back, and the folder's own step program decides everything else. Foreman keeps that shape. We just render it so we can see the line and see the progress as pieces of work move through it.
+Remove the line-building tools and Foreman's own database of lines as well: add_line, remove_line, add_worker, add_station, remove_station, move_station, set_station_worker, add_workflow, add_step, remove_step, add_routing, set_send_back, set_step_send_back, set_hold, and the tables, stages, tests and slides that are only about a line made in chat. Such a line has no step program and can never run.
 
-Take out:
-- what a step is told, and an agent's skills, MCP servers and plugins: the step_kit table, the set_told and set_kit tools, and those lines on the screen;
-- reading foreman-kit.json from a factory folder, and showing plugin/prompts/<step>.md as what a step is told;
-- the stages, tests and demo slides that are only about those.
+Foreman is then two things only: a screen that shows an opened factory folder's line and its work moving, and the chat in place of the folder's ./desk (open a folder, order work, what is waiting, answer, yes, no, retry, pass). A line is changed by editing the folder's factory.json, as today. The first walk's journey (interview-2dc572d1) no longer applies: delete it and its tests, do not rewrite them.
 
-Keep everything else as it is: the screen showing lines, stations, workers, workflows' steps with who does each, send-backs, kinds of work with routes, the hold, and every piece of work with its steps, who did each, how each ended and its note.
-
-One small fix while there: a work passed on from the hold shows no line saying so (in the demo, "lilac" reads done at the last station right after "push broken: the disk was full"). Show the pass, as a retry at the hold is already shown.
-
-No questions are needed on this; if something is unclear, take the smaller reading.
+No questions are needed; take the smaller reading.

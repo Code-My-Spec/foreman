@@ -202,113 +202,90 @@ who ran it) in `plant.db`. Foreman keeps no copy of it.
 
 ## Findings
 
-<<<<<<< HEAD
 (To be written by the builder when the two things in "Tried first" are known.)
 
 ---
 
-# Plan: interview-5e2bc4e1, a step is only its name, who does it and where it sends work back
+# Plan: interview-d7e76682, Foreman is only the screen of an opened folder and the chat in place of its desk
 
-This work removes; it adds one line on the screen. It is built on top of
-interview-0614dff8 (open a factory folder and run it), so it starts once that
-work has landed on `main`; the walk-2 modules named below (`folder`, `desk`,
-`plant`) come from it. The stack, the one test command (`just walk-run`,
-`just check`) and the page (`GET /screen`, no control of any kind) are as above
-and unchanged. Three stages: plain-steps, line-kept, pass-shown. The earlier
-journeys are landed and are not rebuilt; their stages about what a step is told
-or given (`agent-tools`, the told lines of `describe-work` and `correct-line`
-in interview-2dc572d1, and the kit parts of interview-0614dff8) are superseded
-by plain-steps, and the tests that are only about them go.
+This work removes. It is built on top of interview-0614dff8 (open a factory
+folder and run it) and interview-5e2bc4e1 (a step is only its name, who does it
+and where it sends work back), both of which must have landed first: the
+modules `folder`, `desk` and `plant` below come from them, and what 5e2bc4e1
+takes out (the told and kit) is already gone when this starts. If 5e2bc4e1 is
+not yet built when this is, the order is still the same: it first, this after.
+The stack, the one test command (`just walk-run`, `just check`) and the page
+(`GET /screen`, no control of any kind) are unchanged. Three stages:
+no-line-in-chat, folder-line-shown, desk-kept.
 
 ## Structure
 
-Foreman keeps the factory's shape of a step: its name, who does it (the
-`actor` word, read as before: agent, script, or a person's name) and its `on`
-send-backs. Nothing else about a step is known to Foreman.
+Foreman is two things: the screen of an opened folder's factory and its work,
+and the chat's tools that stand in for the folder's `./desk`. A line is changed
+only by editing the folder's `factory.json`.
 
-- **`store`** (`src/server/store.rs`): drop `load_kit`, `save_kit` and the
-  `step_kit` table. A new migration drops `step_kit`; the old migrations are
-  not edited, and `factory`, `focus` and the folder row stay.
-- **`book`** (`src/server/book.rs`): drop `set_told`, `set_kit`, the rule that
-  a kit is set only on an agent's step, and the rule that removing or renaming
-  a step takes its kit with it. Everything else is as it was.
-- **`folder`** (`src/server/folder.rs`): stop reading `foreman-kit.json` and
-  `plugin/prompts/<step>.md`. Opening still refuses a folder with no
-  `factory.json` and rewrites nothing. A kit file or prompts folder that is
-  there is not looked at.
-- **`view`** (`src/server/view.rs`): drop the told and the skills, MCP servers
-  and plugins from the step data. A step shows name, who does it, and its
-  send-backs. A work's evidence gains the pass (below).
-- **`pages`** (`src/server/pages.rs`): drop the told line and the Skills, MCP
-  servers and Plugins lines. Still no button, input, form, link or script.
-- **`mcp`** (`src/server/mcp.rs`): drop the `set_told` and `set_kit` tools
-  from the list and from `LINE_TOOLS`; calling either is refused as no such
-  tool. All other tools stay as they are.
-- **`desk`** (`src/server/desk.rs`): `pass` records, as `retry` records its
-  line, an evidence line on the work saying it was passed on from the hold to
-  the station it went to, through the harness's `POST /travelers/<key>/evidence`.
-  Nothing is written in the folder. A work that was never held gets none.
+- **`book`** (`src/server/book.rs`): removed whole: `add_line`, `remove_line`,
+  `add_worker`, `add_station`, `remove_station`, `move_station`,
+  `set_station_worker`, `add_workflow`, `add_step`, `remove_step`,
+  `add_routing`, `set_send_back`, `set_step_send_back`, `set_hold`, the focus
+  rules and the validation that guarded them. Whatever the screen still needs
+  from it (reading the opened folder's `Config`) lives in `folder`.
+- **`store`** (`src/server/store.rs`): drops `load_config`, `save_config`,
+  `load_focus`, `save_focus`. A new migration drops the tables `factory` and
+  `focus` (the old migrations are not edited). It keeps only the folder path
+  of the opened folder (`load_folder`, `save_folder`), as walk 2 has it.
+- **`folder`** (`src/server/folder.rs`): `open(path)` is the one place a line
+  comes from: it reads `factory.json` through the factory library, refuses a
+  folder without one saying why, rewrites nothing. Opening again reads the file
+  again, so an edit shows.
+- **`view`**, **`pages`**: the screen is built only from the opened folder's
+  factory and its works. With no folder open it shows no line and the words
+  "Open a factory folder" for the owner to tell Claude. The "Other lines"
+  list and the focus line of walk 1 go; every line of the folder's factory is
+  shown, as walk 2 shows it. Still no button, input, form, link or script.
+- **`mcp`** (`src/server/mcp.rs`): the tool list is `open_folder`,
+  `order_work`, `waiting`, `show_work`, `answer`, `yes`, `no`, `retry`,
+  `pass`. The fourteen line tools (and `show_line`, `show_factory`, which show
+  a line made in chat) are not tools: asking for one is refused as no such
+  tool. `LINE_TOOLS` and its "refused once a folder is open" rule go, since
+  there is nothing left for them to guard.
+- **`desk`**, **`plant`**: unchanged.
 
 ## Data
 
-Only a removal: the `step_kit` table goes. Nothing is added; the pass line is
-evidence the harness already keeps for the work.
+Only a removal: the `factory` and `focus` tables go. Foreman keeps the opened
+folder's path and nothing else of its own; the factory is the folder's, and
+the works are the harness's.
 
 ## Pages
 
-`GET /screen` only, as before, with fewer lines per step and one more line on
-a passed work: "passed on from <hold> to <station>", shown as the retry line
-is, under the steps the work went through.
+`GET /screen` only, as before, now drawn only from an opened folder. No other
+page.
+
+## What is deleted
+
+- The first walk's journey `.code_my_spec/journeys/interview-2dc572d1.yml`,
+  its `tests/journeys/interview_2dc572d1.rs` and
+  `browser/tests/interview-2dc572d1.spec.ts`, and its slides: deleted, not
+  rewritten. The builder deletes the journey file and the tasks of that
+  journey; the tests are the tester's to delete, and the builder does not touch
+  `browser/` or `tests/`.
+- In the walk-2 tests, the parts that only set a line up through chat tools
+  (any `tell('add_line', ...)` and the like) are the tester's to change to
+  open a folder instead. Slides about a line made in chat go with them; every
+  slide about an opened folder and its work stays.
+- `tests/common/` givens that only build a line through chat tools go with the
+  tests that used them.
 
 ## Stages to modules
 
 | Stage | Where it happens |
 |---|---|
-| plain-steps | `folder`, `view`, `pages` stop at name, actor and send-backs; `mcp` has no `set_told`/`set_kit`; `store` drops `step_kit` |
-| line-kept | no change to `book` lines, workers, routings, hold, or to `desk` ordering, answering, retry; the existing walk tests stay green |
-| pass-shown | `desk::pass` records the line; `view` and `pages` show it with the retry line |
+| no-line-in-chat | `mcp` lists no line tools; `store` and `book` keep no line; `pages` with no folder open |
+| folder-line-shown | `folder::open` reads `factory.json` again on each open; `view` and `pages` draw it |
+| desk-kept | `mcp` tools and `desk`, as walk 2 has them; the walk-2 tests stay green |
 
 ## Findings
 
 None new. What walk 2 left open (the chat showing the page, the screen refresh,
 the marketing factory run by hand) is still open.
-
-## Demo slides
-
-The demo slides are the ones each browser test leaves for its stage (the demo
-step runs `just demo-walk`, which walks the tests with `SLIDES_DIR` set). The
-slides that are only about what a step is told, or about the skills, MCP
-servers and plugins an agent gets, go: the slide of the stage `agent-tools`
-and the told and kit slides of the landed journeys, with the tests that leave
-them (those tests are the tester's to remove; the builder does not touch
-`browser/` or `tests/`). Every other slide stays: the line, the stations, the
-workers, the workflows' steps with who does each, the send-backs, the kinds of
-work with routes, the hold, and each work with its steps, who did each, how
-each ended and its note. The slide of `pass-shown` is new, and shows a work
-passed on from the hold with its line, as the retry slide does.
-=======
-Written by the builder after the six stage tests passed. What was tried, and
-what was not:
-
-- **Does the screen refresh by itself?** Not built. A `<meta http-equiv="refresh">`
-  would reload the page under a reader and could not be tried in the
-  Claude desktop app from here (no desktop app was available to the build). The
-  page is as it is on the next look, which the `steps-done` stage allows.
-  Still open: try the meta refresh inside the chat.
-- **Does the chat show a Dioxus page** for a hand-set-up server and for a
-  packaged extension (first walk's T017)? Not tried: it needs the Claude
-  desktop app, which the build did not have. What is known: `GET /screen` and
-  the resource `ui://foreman/screen` answer one self-contained page (styles
-  inline, no script, no link, no control), which the browser tests read. Still open.
-- **Where the marketing factory keeps its kit**: `plugin/prompts/<step>.md` holds
-  what a step is told (`write.md`, `review.md`, `brief.md`, ...), and
-  `plugin/agents/` the agents. It has no file saying a step's skills, MCP servers
-  or plugins by workflow and step. `folder` therefore reads `foreman-kit.json`
-  if a folder has one, else shows the first 400 characters of
-  `plugin/prompts/<step>.md` as what the step is told, and no skills.
-- **Running the marketing factory by hand**: not done. Its steps need Claude,
-  accounts and a network (its README), and the build had none. The tests use a
-  small folder of the same shape. Still to do by John.
-- **`./desk pass`** is `POST /travelers` placing the held work at the station
-  after the one it was held from; `pass` does the same.
->>>>>>> main

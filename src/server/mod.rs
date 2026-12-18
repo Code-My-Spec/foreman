@@ -1,6 +1,5 @@
 //! The server half: the app's rules and data, a module per record, and the
 //! router that carries the pages. Nothing here is compiled for the browser.
-pub mod book;
 pub mod desk;
 pub mod folder;
 #[cfg(debug_assertions)]

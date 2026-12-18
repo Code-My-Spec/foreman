@@ -89,3 +89,23 @@ fn free_hands(dir: &Path, config: &Config) -> Vec<(String, usize)> {
     }
     said
 }
+
+/// Who does a step, read from the factory's free word for it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Actor {
+    Agent,
+    Script,
+    /// A person, with the name the folder gave if one was given.
+    Human(Option<String>),
+}
+
+/// `agent` is an agent, `script` is a script, anything else is a human and the
+/// word is their name; `human` alone is a human with no name given.
+pub fn actor(word: &str) -> Actor {
+    match word.trim() {
+        "agent" => Actor::Agent,
+        "script" => Actor::Script,
+        "" | "human" => Actor::Human(None),
+        name => Actor::Human(Some(name.to_string())),
+    }
+}
