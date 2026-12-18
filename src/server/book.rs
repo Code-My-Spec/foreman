@@ -1,11 +1,11 @@
-//! The line book: every rule about the line and its kit, once. A rule that
+//! The line book: every rule about the line, once. A rule that
 //! says no says why in the owner's words, and nothing is changed or saved.
 use factory::{Config, Hold, Line, Operation, Routing, Station, Step, Worker, Workflow};
 use sqlx::SqlitePool;
 
 use super::{
     refuse,
-    store::{self, Kit, State},
+    store::{self, State},
     Error, Result,
 };
 
@@ -75,38 +75,6 @@ fn workflow_mut<'a>(st: &'a mut State, workflow: &str) -> Result<&'a mut Workflo
         .iter_mut()
         .find(|w| w.name == workflow)
         .ok_or_else(|| Error::Refused(format!("there is no workflow {workflow}")))
-}
-
-fn step_actor(st: &State, workflow: &str, step: &str) -> Result<Actor> {
-    let w = st
-        .config
-        .workflow(workflow)
-        .ok_or_else(|| Error::Refused(format!("there is no workflow {workflow}")))?;
-    let s = w
-        .steps
-        .iter()
-        .find(|s| s.name == step)
-        .ok_or_else(|| Error::Refused(format!("workflow {workflow} has no step {step}")))?;
-    Ok(actor(&s.actor))
-}
-
-fn kit_mut<'a>(st: &'a mut State, workflow: &str, step: &str) -> &'a mut Kit {
-    let at = match st
-        .kit
-        .iter()
-        .position(|k| k.workflow == workflow && k.step == step)
-    {
-        Some(i) => i,
-        None => {
-            st.kit.push(Kit {
-                workflow: workflow.into(),
-                step: step.into(),
-                ..Kit::default()
-            });
-            st.kit.len() - 1
-        }
-    };
-    &mut st.kit[at]
 }
 
 /// A 1-based position, as the owner says it, as a place in a list of `len`.
@@ -259,8 +227,6 @@ pub fn remove_step(st: &mut State, workflow: &str, step: &str) -> Result<String>
     if w.steps.len() == before {
         return refuse(&format!("workflow {workflow} has no step {step}"));
     }
-    st.kit
-        .retain(|k| !(k.workflow == workflow && k.step == step));
     Ok(format!("Removed the step {step}."))
 }
 
@@ -322,32 +288,6 @@ pub fn set_step_send_back(
 pub fn set_hold(st: &mut State, worker: Option<String>, run: Option<String>) -> Result<String> {
     st.config.hold = Hold { worker, run };
     Ok("The hold is set.".into())
-}
-
-pub fn set_told(st: &mut State, workflow: &str, step: &str, text: &str) -> Result<String> {
-    step_actor(st, workflow, step)?;
-    kit_mut(st, workflow, step).told = text.into();
-    Ok(format!("{step} is told: {text}"))
-}
-
-pub fn set_kit(
-    st: &mut State,
-    workflow: &str,
-    step: &str,
-    skills: Vec<String>,
-    mcp_servers: Vec<String>,
-    plugins: Vec<String>,
-) -> Result<String> {
-    if step_actor(st, workflow, step)? != Actor::Agent {
-        return refuse(&format!(
-            "{step} is not done by an agent, so it gets no skills, MCP servers or plugins"
-        ));
-    }
-    let k = kit_mut(st, workflow, step);
-    k.skills = skills;
-    k.mcp_servers = mcp_servers;
-    k.plugins = plugins;
-    Ok(format!("The agent at {step} now gets what you said."))
 }
 
 pub fn focus_line(st: &mut State, name: &str) -> Result<String> {

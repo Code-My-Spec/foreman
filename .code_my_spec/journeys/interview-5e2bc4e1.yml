@@ -1,0 +1,36 @@
+title: A step is only its name, who does it and where it sends work back
+slug: interview-5e2bc4e1
+priority: P1
+after: []
+stages:
+  - id: plain-steps
+    name: Foreman knows nothing of what a step is told or given
+    done_when: >-
+      After the owner tells Claude the folder their factory is in, each step of
+      each workflow on the screen shows its name, who does it (an agent, a
+      script, or a person's name) and where each of its outcomes sends the work
+      back, and nothing of what it is told or of any skills, MCP servers or
+      plugins, even where the folder has a "foreman-kit.json" or a
+      "plugin/prompts" folder saying such things; Claude has no tool to say
+      what a step is told or which skills, MCP servers or plugins an agent gets
+      (asking for one is refused as no such tool); the folder is read and not
+      rewritten, and the screen offers no button, field or link.
+  - id: line-kept
+    name: Everything else on the screen is as it was
+    done_when: >-
+      With a folder open, the screen still shows every line and its stations in
+      order with who does each, the workers, each kind of work with its route
+      and where each station sends work back, the hold, and every piece of
+      work with its station, whether it waits on the owner, each step it went
+      through with who did it, how it ended and its note, the owner's answers,
+      the send-backs and the stop at the hold as before; ordering work,
+      answering a step that is a person's, and sending a held work back or on
+      still work through Claude's tools alone.
+  - id: pass-shown
+    name: A work passed on from the hold shows that it was
+    done_when: >-
+      After the owner tells Claude to pass on a work stopped at the hold, that
+      work's part of the screen shows a line saying it was passed on from the
+      hold to the station it went to, as the line for a retry is shown, with
+      the steps it went through still shown above it, and the work shows at
+      that station; a work that was never held shows no such line.
