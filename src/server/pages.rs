@@ -131,18 +131,6 @@ fn FactoryCard(factory: FactoryView) -> Element {
                 for step in steps.iter() {
                     div { class: "step",
                         p { "{step_words(step)}" }
-                        if !step.told.is_empty() {
-                            p { class: "told", "{step.told}" }
-                        }
-                        if !step.skills.is_empty() {
-                            p { "Skills: {step.skills.join(\", \")}" }
-                        }
-                        if !step.mcp_servers.is_empty() {
-                            p { "MCP servers: {step.mcp_servers.join(\", \")}" }
-                        }
-                        if !step.plugins.is_empty() {
-                            p { "Plugins: {step.plugins.join(\", \")}" }
-                        }
                         for (outcome, to) in step.goes_back.iter() {
                             p { "{step.name} on {outcome} goes back to {to}" }
                         }
@@ -173,7 +161,11 @@ fn FactoryCard(factory: FactoryView) -> Element {
                     p { "{stopped}" }
                 }
                 for row in work.rows.iter() {
-                    p { "{row.station}: {row.step} ({row.who}) {row.verdict}: {row.note}" }
+                    if row.step == desk::PASSED {
+                        p { "{row.note}" }
+                    } else {
+                        p { "{row.station}: {row.step} ({row.who}) {row.verdict}: {row.note}" }
+                    }
                     if let Some(to) = &row.back_to {
                         p { "sent back from {row.station} to {to}" }
                     }
@@ -205,18 +197,6 @@ fn StationCard(station: StationView) -> Element {
                         if let Some(person) = &step.person {
                             ", {person}"
                         }
-                    }
-                    if !step.told.is_empty() {
-                        p { class: "told", "{step.told}" }
-                    }
-                    if !step.skills.is_empty() {
-                        p { "Skills: {step.skills.join(\", \")}" }
-                    }
-                    if !step.mcp_servers.is_empty() {
-                        p { "MCP servers: {step.mcp_servers.join(\", \")}" }
-                    }
-                    if !step.plugins.is_empty() {
-                        p { "Plugins: {step.plugins.join(\", \")}" }
                     }
                     for (outcome, to) in step.goes_back.iter() {
                         p { "{step.name} goes back to {to} on {outcome}" }

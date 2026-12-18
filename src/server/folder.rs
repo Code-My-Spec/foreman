@@ -1,12 +1,12 @@
 //! A factory folder, read and never written: its `factory.json` (the factory's
-//! own config and the program that does each step), how many hands each worker
-//! has (from the folder's own `up`), and what each step is told and given.
+//! own config and the program that does each step) and how many hands each
+//! worker has (from the folder's own `up`).
 use std::path::{Path, PathBuf};
 
 use factory::Config;
 use serde_json::Value;
 
-use super::{refuse, store::Kit, Result};
+use super::{refuse, Result};
 
 /// What opening a folder found.
 #[derive(Clone, Debug)]
@@ -17,7 +17,6 @@ pub struct Opened {
     pub perform: Vec<String>,
     /// How many hands each worker has.
     pub free: Vec<(String, usize)>,
-    pub kit: Vec<Kit>,
 }
 
 /// Reads the folder at `path`. Refuses, saying why, one that is not there, has
@@ -62,13 +61,11 @@ pub fn open(path: &str) -> Result<Opened> {
         );
     }
     let free = free_hands(dir, &config);
-    let kit = kit(dir, &config);
     Ok(Opened {
         path: dir.to_path_buf(),
         config,
         perform,
         free,
-        kit,
     })
 }
 
@@ -91,56 +88,4 @@ fn free_hands(dir: &Path, config: &Config) -> Vec<(String, usize)> {
         said = config.workers.iter().map(|w| (w.name.clone(), 1)).collect();
     }
     said
-}
-
-/// What each step is told and given: `foreman-kit.json` if the folder has it,
-/// else what the folder's `plugin/prompts/<step>.md` says a step is told.
-fn kit(dir: &Path, config: &Config) -> Vec<Kit> {
-    if let Ok(text) = std::fs::read_to_string(dir.join("foreman-kit.json")) {
-        if let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&text) {
-            let said = |o: &Value, k: &str| {
-                o.get(k)
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string()
-            };
-            let list = |o: &Value, k: &str| -> Vec<String> {
-                o.get(k)
-                    .and_then(Value::as_array)
-                    .map(|a| {
-                        a.iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_string)
-                            .collect()
-                    })
-                    .unwrap_or_default()
-            };
-            return items
-                .iter()
-                .map(|o| Kit {
-                    workflow: said(o, "workflow"),
-                    step: said(o, "step"),
-                    told: said(o, "told"),
-                    skills: list(o, "skills"),
-                    mcp_servers: list(o, "mcp_servers"),
-                    plugins: list(o, "plugins"),
-                })
-                .collect();
-        }
-    }
-    let mut kit = vec![];
-    for w in &config.workflows {
-        for s in &w.steps {
-            let prompt = dir.join("plugin/prompts").join(format!("{}.md", s.name));
-            if let Ok(told) = std::fs::read_to_string(prompt) {
-                kit.push(Kit {
-                    workflow: w.name.clone(),
-                    step: s.name.clone(),
-                    told: told.trim().chars().take(400).collect(),
-                    ..Kit::default()
-                });
-            }
-        }
-    }
-    kit
 }
