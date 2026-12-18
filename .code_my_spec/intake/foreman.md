@@ -47,9 +47,13 @@ The screen is for looking only. All changes are said in chat.
 What changes from today: no repo, no config file written by hand, no step program.
 Most likely way this still goes wrong: the line is drawn but nothing can run it.
 
+## Decided
+- Foreman runs on the owner's machine, inside the Claude desktop app. Their lines and work are kept on their machine.
+- The Claude in the chat does the work: it asks Foreman for its next step, does it in the chat, and says done with pass or fail. A step that is the owner's is Claude asking them.
+- Not in the first version: work going on with the chat closed, more than one step at a time, steps that are commands.
+
 ## Open questions
-- What runs the steps for an owner with no terminal: John
-- What a step's "what to do" looks like as words only: builder, from the marketing factory's step program
+- Whether a Dioxus page can be shown as the screen inside the chat (it must be one page that loads nothing from outside): builder, by trying it first
 
 ## Other problems that came up
 - Metric Flow's check leaves its reports where the line does not read them: separate, an existing project's fault.
