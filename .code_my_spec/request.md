@@ -35,3 +35,13 @@
 - "They should talk about it and then it should be reflected in the UI but UI should be view only at this point."
 - "Factory should remain pure."
 - Solved, once both walks exist: someone who has never seen it describes their work, and within about 30 minutes one real piece of work has gone through every station of their own line.
+
+## Answers to the first round of questions
+
+- Is this what you want built? "Yes we also need to be able to specify what skills/mcp servers/plugins an agent gets, so include some of that. Like, we should be able to (for example) render the marketing factory once this passes." So for a station an agent does, the owner can say which skills, MCP servers and plugins that agent gets, and the screen shows them. A line as full as the marketing factory (several lines, workers, workflows, routings, a hold) can be described and shown.
+- What do you call the things on the line? He does not mind: use the factory's own words, line, station, and who does it. The model is "the exact same model we have" in the factory library.
+- Who can do a station? "It should work like the factory and assign an agent, a human, or a script right?" Three kinds, as in the factory: an agent, a human, or a script. A name can sit beside the kind.
+- What should the screen show for each station? He does not mind: the name and who does it, with what it is told as a short read-only line under it. For an agent's station also the skills, MCP servers and plugins it gets.
+- Can work go back to an earlier station? He does not mind: show a send-back only where the owner says one exists, as the factory's routings allow.
+- What if you have more than one kind of work? Show the line we are talking about, with the others listed by name.
+- How does the line show that you said it is right? "No mark, just show the line"
