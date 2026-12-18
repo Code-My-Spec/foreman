@@ -27,38 +27,16 @@ Journey: `interview-2dc572d1`, 6 stages, 17 tasks. The tests are in `browser/tes
 
 Passing the six stage tests is the work.
 
-# interview-0614dff8: opening a factory folder and running it, answered from chat
+## interview-5e2bc4e1
 
-6 stages, 16 tasks. The tests are in `browser/tests/interview-0614dff8.spec.ts` (named "interview-0614dff8: stage N <id>") and `tests/journeys/interview_0614dff8.rs`. All six fail now because `open_folder` and the other tools are not built. The test folder is made in a temp dir (a `factory.json`, a `step.js` program as `hooks.perform`, an `up` with `--free` words, a `foreman-kit.json`) and the harness program comes from `HARNESS`. Factory stays unchanged; nothing in the folder is rewritten; the screen is view-only.
+Journey: `interview-5e2bc4e1`, 3 stages, 7 tasks. The tests are in `browser/tests/interview-5e2bc4e1.spec.ts` and `tests/journeys/interview_5e2bc4e1.rs`. Built on top of interview-0614dff8 once it has landed, so the files named below (`folder.rs`, `desk.rs`) come from it; numbering here carries on from T017 and leaves T018 onward to that work's own tasks, so renumber to follow them if they differ. This work removes; the one thing it adds is the pass line. The tests that were only about what a step is told or given, and their slides, are the tester's to remove.
 
-What the tests read off the screen, which the pages must keep to:
-- A work's part of the page starts at its name, and the first station named after it (within 200 characters) is where it is: so a work's card names its station right after its name, and names no other station before it. The hold is the station `hold`.
-- "waiting on <name>" appears in a work's card only while it waits on a person; a done work's card has neither "waiting" nor "working".
-- A send-back shown on a work's card reads "sent back from <station>" (or "goes back to"), only once the work was sent back, and never on a card that was not. The factory's own send-backs (stage 1) are in the factory section, not in a work's card.
-- A person's answer is a line in the work's card, next to their name.
-- No button, input, select, textarea, form, link or editable thing on the page.
-- A work's name must not appear on the page before its card (the factory section holds no work names).
+- [X] T101 [interview-5e2bc4e1] New migration dropping `step_kit`; remove `load_kit` and `save_kit` (`migrations/`, `src/server/store.rs`) (stage 1 plain-steps)
+- [X] T102 [interview-5e2bc4e1] `book`: remove `set_told`, `set_kit`, the agent-only kit rule and the kit going with a removed or renamed step (`src/server/book.rs`) (stage 1 plain-steps)
+- [X] T103 [interview-5e2bc4e1] `mcp`: remove the `set_told` and `set_kit` tools from the list and from `LINE_TOOLS`, so calling either is refused as no such tool (`src/server/mcp.rs`) (stage 1 plain-steps)
+- [X] T104 [interview-5e2bc4e1] `folder`: stop reading `foreman-kit.json` and `plugin/prompts/<step>.md`; a folder with no `factory.json` is still refused and nothing in the folder is rewritten (`src/server/folder.rs`) (stage 1 plain-steps)
+- [X] T105 [P] [interview-5e2bc4e1] `view` and `pages`: drop the told line and the Skills, MCP servers and Plugins lines; a step shows its name, who does it and its send-backs; still no button, input, form, link or script (`src/server/view.rs`, `src/server/pages.rs`) (stages 1 plain-steps, 2 line-kept)
+- [X] T106 [interview-5e2bc4e1] `desk::pass` records "passed on from the hold to <station>" as evidence on the work, as a retry does, and `view` and `pages` show it under the steps already done; a work never held shows none (`src/server/desk.rs`, `src/server/view.rs`, `src/server/pages.rs`) (stage 3 pass-shown)
+- [X] T107 [interview-5e2bc4e1] Run the walk-2 tests and nextest, fmt and clippy: everything else on the screen and in the tools is as it was (stage 2 line-kept)
 
-## First: what the stages need
-
-- [X] T018 [foundation] `just harness`: builds the factory's `harness` program from the pinned git repo into `target/harness/bin/harness`; `walk-build` and `run` call it, and `walk-run` exports `HARNESS` to it (`justfile`)
-- [X] T019 [foundation] Add `ureq` to the `server` feature; migration `20261219000000_folder.sql` with `folder(id = 1, path)`; `store` loads and saves the path (`Cargo.toml`, `migrations/`, `src/server/store.rs`)
-- [X] T020 [foundation] `folder`: `open(path)` reads `factory.json` into the factory's `Config` (validated), `hooks.perform`, the free hands from the folder's `up` (`--free name=n`, else one of each), and the kit from `foreman-kit.json`; refuses a missing folder, no `factory.json` (the words say `factory.json`), a bad config, no perform program; writes nothing (`src/server/folder.rs`)
-- [X] T021 [foundation] `plant`: starts `harness serve --port 0` and `harness work --free ...` from `HARNESS` (else `<folder>/../factory/target/release/harness`), waits for `<db>.port`, calls `GET /travelers`, `POST /travelers`, `POST /travelers/<key>/evidence` through `ureq` on a blocking thread, stops both children when replaced or dropped; one plant held as an `Extension` (`src/server/plant.rs`, `src/server/mod.rs`)
-- [X] T022 [foundation] `view`: `Screen.factory` and `WorkView`, built with `Factory::load(config, travelers)` and its `at`, `waits`, `visit`; the first walk's screen is shown when no folder is open (`src/server/view.rs`)
-- [X] T023 [foundation] `pages`: draw the factory section and the works, to the rules above; the page may refresh itself with `<meta http-equiv="refresh">` if the chat honours it (`src/server/pages.rs`)
-
-## interview-0614dff8
-
-- [X] T024 [interview-0614dff8] MCP tool `open_folder`; the factory section on `/screen`: lines and stations in order, workers, each workflow's steps with who does each (agent, script, a person's name) and its kit, each send-back and where it goes, each kind with its route, the hold; a refusal shows no factory (`src/server/mcp.rs`, `src/server/desk.rs`, `src/server/view.rs`, `src/server/pages.rs`) (stage 1 open-folder)
-- [X] T025 [interview-0614dff8] `desk::order` and MCP tool `order_work`: refused with no folder, no or unknown kind (naming the kinds), no name, a name still on the line; placed at the first operation of the kind's newest routing with `about` as its note (`src/server/desk.rs`, `src/server/mcp.rs`) (stage 2 give-work)
-- [X] T026 [P] [interview-0614dff8] The works list on `/screen`: every work, its name then its station then its state, "waiting on <name>" only at a person's step (`src/server/view.rs`, `src/server/pages.rs`) (stage 2 give-work)
-- [X] T027 [interview-0614dff8] Each step done shows who did it (agent, script or the person's name), how it ended and its note; the kit shown on the steps where the folder says it (`src/server/view.rs`, `src/server/pages.rs`) (stage 3 steps-done)
-- [X] T028 [interview-0614dff8] `desk::answer`, `yes`, `no` refused unless the work waits at a person's step (`Factory::waits`), saying where it is; no refuses without a reason; records evidence named for the step with the outcome and note (`src/server/desk.rs`, `src/server/mcp.rs`) (stages 3 steps-done, 4 owner-step)
-- [X] T029 [interview-0614dff8] MCP tools `waiting` and `show_work`; the person's answer shown as a line under their step with their name, and the work moved on or back where the line says (`src/server/desk.rs`, `src/server/mcp.rs`, `src/server/pages.rs`) (stage 4 owner-step)
-- [X] T030 [interview-0614dff8] A send-back shown as "sent back from <station>" on the work's card where it came from, with the steps already done kept; none on a work that was never sent back (`src/server/view.rs`, `src/server/pages.rs`) (stage 5 send-back-run)
-- [X] T031 [interview-0614dff8] A work at the hold shows the step and how it ended with its note; `retry` records the hold workflow's waiting step done; `pass` moves it to the next station after where it was held, as `./desk pass` does (read the rest of `desk` first) (`src/server/desk.rs`, `src/server/mcp.rs`, `src/server/view.rs`) (stage 5 send-back-run)
-- [X] T032 [interview-0614dff8] A finished work stays listed at its last station as done with every step, who did each, how each ended and its note, and nothing that changes it (`src/server/view.rs`, `src/server/pages.rs`) (stage 6 work-done)
-- [X] T033 [interview-0614dff8] Write the findings in `## Findings` of `plan.md`: whether the screen refreshes by itself, whether the chat shows the page for a hand-set-up server and a packaged extension (T017 of the first walk, still open), where the marketing factory keeps what each step is told; then run the marketing factory by hand as the proof (`.code_my_spec/plan.md`)
-
-Passing the six stage tests is the work.
+Passing the three stage tests is the work.

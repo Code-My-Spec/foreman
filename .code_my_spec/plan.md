@@ -202,6 +202,91 @@ who ran it) in `plant.db`. Foreman keeps no copy of it.
 
 ## Findings
 
+<<<<<<< HEAD
+(To be written by the builder when the two things in "Tried first" are known.)
+
+---
+
+# Plan: interview-5e2bc4e1, a step is only its name, who does it and where it sends work back
+
+This work removes; it adds one line on the screen. It is built on top of
+interview-0614dff8 (open a factory folder and run it), so it starts once that
+work has landed on `main`; the walk-2 modules named below (`folder`, `desk`,
+`plant`) come from it. The stack, the one test command (`just walk-run`,
+`just check`) and the page (`GET /screen`, no control of any kind) are as above
+and unchanged. Three stages: plain-steps, line-kept, pass-shown. The earlier
+journeys are landed and are not rebuilt; their stages about what a step is told
+or given (`agent-tools`, the told lines of `describe-work` and `correct-line`
+in interview-2dc572d1, and the kit parts of interview-0614dff8) are superseded
+by plain-steps, and the tests that are only about them go.
+
+## Structure
+
+Foreman keeps the factory's shape of a step: its name, who does it (the
+`actor` word, read as before: agent, script, or a person's name) and its `on`
+send-backs. Nothing else about a step is known to Foreman.
+
+- **`store`** (`src/server/store.rs`): drop `load_kit`, `save_kit` and the
+  `step_kit` table. A new migration drops `step_kit`; the old migrations are
+  not edited, and `factory`, `focus` and the folder row stay.
+- **`book`** (`src/server/book.rs`): drop `set_told`, `set_kit`, the rule that
+  a kit is set only on an agent's step, and the rule that removing or renaming
+  a step takes its kit with it. Everything else is as it was.
+- **`folder`** (`src/server/folder.rs`): stop reading `foreman-kit.json` and
+  `plugin/prompts/<step>.md`. Opening still refuses a folder with no
+  `factory.json` and rewrites nothing. A kit file or prompts folder that is
+  there is not looked at.
+- **`view`** (`src/server/view.rs`): drop the told and the skills, MCP servers
+  and plugins from the step data. A step shows name, who does it, and its
+  send-backs. A work's evidence gains the pass (below).
+- **`pages`** (`src/server/pages.rs`): drop the told line and the Skills, MCP
+  servers and Plugins lines. Still no button, input, form, link or script.
+- **`mcp`** (`src/server/mcp.rs`): drop the `set_told` and `set_kit` tools
+  from the list and from `LINE_TOOLS`; calling either is refused as no such
+  tool. All other tools stay as they are.
+- **`desk`** (`src/server/desk.rs`): `pass` records, as `retry` records its
+  line, an evidence line on the work saying it was passed on from the hold to
+  the station it went to, through the harness's `POST /travelers/<key>/evidence`.
+  Nothing is written in the folder. A work that was never held gets none.
+
+## Data
+
+Only a removal: the `step_kit` table goes. Nothing is added; the pass line is
+evidence the harness already keeps for the work.
+
+## Pages
+
+`GET /screen` only, as before, with fewer lines per step and one more line on
+a passed work: "passed on from <hold> to <station>", shown as the retry line
+is, under the steps the work went through.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| plain-steps | `folder`, `view`, `pages` stop at name, actor and send-backs; `mcp` has no `set_told`/`set_kit`; `store` drops `step_kit` |
+| line-kept | no change to `book` lines, workers, routings, hold, or to `desk` ordering, answering, retry; the existing walk tests stay green |
+| pass-shown | `desk::pass` records the line; `view` and `pages` show it with the retry line |
+
+## Findings
+
+None new. What walk 2 left open (the chat showing the page, the screen refresh,
+the marketing factory run by hand) is still open.
+
+## Demo slides
+
+The demo slides are the ones each browser test leaves for its stage (the demo
+step runs `just demo-walk`, which walks the tests with `SLIDES_DIR` set). The
+slides that are only about what a step is told, or about the skills, MCP
+servers and plugins an agent gets, go: the slide of the stage `agent-tools`
+and the told and kit slides of the landed journeys, with the tests that leave
+them (those tests are the tester's to remove; the builder does not touch
+`browser/` or `tests/`). Every other slide stays: the line, the stations, the
+workers, the workflows' steps with who does each, the send-backs, the kinds of
+work with routes, the hold, and each work with its steps, who did each, how
+each ended and its note. The slide of `pass-shown` is new, and shows a work
+passed on from the hold with its line, as the retry slide does.
+=======
 Written by the builder after the six stage tests passed. What was tried, and
 what was not:
 
@@ -226,3 +311,4 @@ what was not:
   small folder of the same shape. Still to do by John.
 - **`./desk pass`** is `POST /travelers` placing the held work at the station
   after the one it was held from; `pass` does the same.
+>>>>>>> main

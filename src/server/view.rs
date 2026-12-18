@@ -187,33 +187,15 @@ pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
                 .steps
                 .iter()
                 .map(|step| {
-                    let kit = opened
-                        .kit
-                        .iter()
-                        .find(|k| k.workflow == w.name && k.step == step.name);
                     let (kind, person) = match actor(&step.actor) {
                         Actor::Agent => ("agent", None),
                         Actor::Script => ("script", None),
                         Actor::Human(name) => ("human", name),
                     };
-                    let agent = kind == "agent";
                     StepView {
                         name: step.name.clone(),
                         kind,
                         person,
-                        told: kit.map(|k| k.told.clone()).unwrap_or_default(),
-                        skills: kit
-                            .filter(|_| agent)
-                            .map(|k| k.skills.clone())
-                            .unwrap_or_default(),
-                        mcp_servers: kit
-                            .filter(|_| agent)
-                            .map(|k| k.mcp_servers.clone())
-                            .unwrap_or_default(),
-                        plugins: kit
-                            .filter(|_| agent)
-                            .map(|k| k.plugins.clone())
-                            .unwrap_or_default(),
                         goes_back: step
                             .on
                             .iter()
@@ -292,10 +274,6 @@ pub struct StepView {
     pub kind: &'static str,
     /// The human's name, where one was given.
     pub person: Option<String>,
-    pub told: String,
-    pub skills: Vec<String>,
-    pub mcp_servers: Vec<String>,
-    pub plugins: Vec<String>,
     /// (outcome, the step it goes back to)
     pub goes_back: Vec<(String, String)>,
 }
@@ -356,33 +334,15 @@ pub fn screen(st: &State) -> Screen {
                         continue;
                     };
                     for step in &w.steps {
-                        let kit = st
-                            .kit
-                            .iter()
-                            .find(|k| k.workflow == w.name && k.step == step.name);
                         let (kind, person) = match actor(&step.actor) {
                             Actor::Agent => ("agent", None),
                             Actor::Script => ("script", None),
                             Actor::Human(name) => ("human", name),
                         };
-                        let agent = kind == "agent";
                         steps.push(StepView {
                             name: step.name.clone(),
                             kind,
                             person,
-                            told: kit.map(|k| k.told.clone()).unwrap_or_default(),
-                            skills: kit
-                                .filter(|_| agent)
-                                .map(|k| k.skills.clone())
-                                .unwrap_or_default(),
-                            mcp_servers: kit
-                                .filter(|_| agent)
-                                .map(|k| k.mcp_servers.clone())
-                                .unwrap_or_default(),
-                            plugins: kit
-                                .filter(|_| agent)
-                                .map(|k| k.plugins.clone())
-                                .unwrap_or_default(),
                             goes_back: step
                                 .on
                                 .iter()

@@ -29,8 +29,6 @@ const LINE_TOOLS: &[&str] = &[
     "set_send_back",
     "set_step_send_back",
     "set_hold",
-    "set_told",
-    "set_kit",
     "show_line",
     "show_factory",
 ];
@@ -135,18 +133,6 @@ impl Args<'_> {
         self.number("version")
             .and_then(|n| u32::try_from(n).ok())
             .unwrap_or(1)
-    }
-    fn strings(&self, key: &str) -> Vec<String> {
-        self.0
-            .get(key)
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default()
     }
     fn operations(&self) -> Vec<Operation> {
         let text = |o: &Value, k: &str| o.get(k).and_then(Value::as_str).map(str::to_string);
@@ -294,22 +280,6 @@ async fn run(db: &SqlitePool, tool: &str, a: &Args<'_>) -> Result<String> {
             let (worker, run) = (a.maybe("worker"), a.maybe("run"));
             book::edit(db, |s| book::set_hold(s, worker, run)).await
         }
-        "set_told" => {
-            let (workflow, step, text) = (a.text("workflow")?, a.text("step")?, a.text("text")?);
-            book::edit(db, |s| book::set_told(s, &workflow, &step, &text)).await
-        }
-        "set_kit" => {
-            let (workflow, step) = (a.text("workflow")?, a.text("step")?);
-            let (skills, mcp, plugins) = (
-                a.strings("skills"),
-                a.strings("mcp_servers"),
-                a.strings("plugins"),
-            );
-            book::edit(db, |s| {
-                book::set_kit(s, &workflow, &step, skills, mcp, plugins)
-            })
-            .await
-        }
         "show_line" => {
             let name = a.text("name")?;
             book::edit(db, |s| book::focus_line(s, &name)).await
@@ -369,8 +339,6 @@ fn tools() -> Vec<Value> {
         tool("set_send_back", "Say that at a station an outcome sends work back to an earlier station.", &[("kind", "string"), ("version?", "integer"), ("station", "string"), ("outcome", "string"), ("goes_to", "string")]),
         tool("set_step_send_back", "Say that at a step an outcome sends work back to an earlier step.", &[("workflow", "string"), ("step", "string"), ("outcome", "string"), ("goes_to", "string")]),
         tool("set_hold", "Say who works the hold and by which workflow.", &[("worker?", "string"), ("run?", "string")]),
-        tool("set_told", "Say what a step is told.", &[("workflow", "string"), ("step", "string"), ("text", "string")]),
-        tool("set_kit", "Say which skills, MCP servers and plugins the agent at a step gets. Refused for a step a person or a script does.", &[("workflow", "string"), ("step", "string"), ("skills?", "strings"), ("mcp_servers?", "strings"), ("plugins?", "strings")]),
         tool("show_line", "Show another line on the screen.", &[("name", "string")]),
         tool("show_factory", "Read back, in words, what is there now.", &[]),
     ]

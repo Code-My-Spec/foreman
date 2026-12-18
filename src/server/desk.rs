@@ -16,6 +16,9 @@ use super::{
 
 const HOLD: &str = "hold";
 
+/// The name of the line of evidence that says a work was passed on from the hold.
+pub const PASSED: &str = "passed on";
+
 struct Open {
     opened: Opened,
     plant: Plant,
@@ -331,6 +334,9 @@ pub async fn at_hold(name: &str, retry: bool, why: &str) -> Result<String> {
                     return refuse(&format!("there is no station after {from}"));
                 };
                 o.plant.order(&t.kind, &name, &next.at, "")?;
+                let said = Evidence::new(PASSED, "done")
+                    .note(&format!("passed on from the {HOLD} to {}", next.at));
+                o.plant.evidence(&name, &[said])?;
                 Ok(format!("{name} is passed on to {}.", next.at))
             }
         })
