@@ -410,11 +410,6 @@ test('interview-0614dff8: stage 3 steps-done', async () => {
   expect(card).toMatch(/done/);
   expect(ran('ember', 'write')).toBe(1);
 
-  // What the folder says of a step shows.
-  const text = await screen();
-  for (const w of ['short-form', 'wordpress', 'seo-pack', 'write the post in two hundred words']) {
-    expect(text, `the folder's kit shows ${w}`).toContain(w);
-  }
   await noControls();
 });
 

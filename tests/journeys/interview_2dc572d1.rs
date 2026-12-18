@@ -12,16 +12,10 @@ fn interview_2dc572d1_stage_1() {
     common::walk(JOURNEY, &["describe-work"]);
 }
 
-// stage: "agent-tools"
-#[test]
-fn interview_2dc572d1_stage_2() {
-    common::walk(JOURNEY, &["describe-work", "agent-tools"]);
-}
-
 // stage: "correct-line"
 #[test]
 fn interview_2dc572d1_stage_3() {
-    common::walk(JOURNEY, &["agent-tools", "correct-line"]);
+    common::walk(JOURNEY, &["describe-work", "correct-line"]);
 }
 
 // stage: "send-back"

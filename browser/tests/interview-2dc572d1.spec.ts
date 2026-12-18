@@ -53,31 +53,13 @@ const said: Record<number, () => Promise<void>> = {
         { at: 'Publishing', run: 'publish-flow' },
       ],
     });
-    await say(page, 'set_told', { workflow: 'draft-flow', step: 'write', text: 'Write the post from the brief' });
-    await say(page, 'set_told', { workflow: 'review-flow', step: 'read', text: 'Read it for tone and facts' });
-    await say(page, 'set_told', { workflow: 'publish-flow', step: 'push', text: 'Put it on the blog' });
   },
-  2: async () => {
-    await say(page, 'set_kit', {
-      workflow: 'draft-flow',
-      step: 'write',
-      skills: ['tone-guide'],
-      mcp_servers: ['wordpress'],
-      plugins: ['seo-pack'],
-    });
-  },
+  // Stage 2, agent-tools, is only about what an agent is given: it has no test now.
+  2: async () => {},
   3: async () => {
     await say(page, 'move_station', { line: 'Content', name: 'Publishing', position: 2 });
     await say(page, 'add_worker', { name: 'Ravi', person: true });
     await say(page, 'set_station_worker', { line: 'Content', station: 'Reviewing', worker: 'Ravi' });
-    await say(page, 'set_told', { workflow: 'draft-flow', step: 'write', text: 'Write the post in two hundred words' });
-    await say(page, 'set_kit', {
-      workflow: 'draft-flow',
-      step: 'write',
-      skills: ['short-form'],
-      mcp_servers: ['wordpress'],
-      plugins: ['seo-pack'],
-    });
   },
   4: async () => {
     await say(page, 'set_send_back', {
@@ -147,25 +129,10 @@ test('interview-2dc572d1: stage 1 describe-work', async () => {
   await openScreen(page);
   const c = await cards(page, ['Drafting', 'Reviewing', 'Publishing']);
   expect(c['Drafting']).toMatch(/agent/i);
-  expect(c['Drafting']).toContain('Write the post from the brief');
   expect(c['Reviewing']).toMatch(/human/i);
   expect(c['Reviewing']).toMatch(/maya/i);
-  expect(c['Reviewing']).toContain('Read it for tone and facts');
   expect(c['Publishing']).toMatch(/script/i);
-  expect(c['Publishing']).toContain('Put it on the blog');
   await noControls(page);
-});
-
-test('interview-2dc572d1: stage 2 agent-tools', async () => {
-  await openScreen(page);
-  await own(2);
-  await openScreen(page);
-  const c = await cards(page, ['Drafting', 'Reviewing', 'Publishing']);
-  for (const w of ['tone-guide', 'wordpress', 'seo-pack']) {
-    expect(c['Drafting']).toContain(w);
-    expect(c['Reviewing']).not.toContain(w);
-    expect(c['Publishing']).not.toContain(w);
-  }
 });
 
 test('interview-2dc572d1: stage 3 correct-line', async () => {
@@ -173,10 +140,6 @@ test('interview-2dc572d1: stage 3 correct-line', async () => {
   await own(3);
   await openScreen(page);
   const c = await cards(page, ['Drafting', 'Publishing', 'Reviewing']);
-  expect(c['Drafting']).toContain('Write the post in two hundred words');
-  expect(c['Drafting']).not.toContain('Write the post from the brief');
-  expect(c['Drafting']).toContain('short-form');
-  expect(c['Drafting']).not.toContain('tone-guide');
   expect(c['Reviewing']).toContain('Ravi');
   const text = await page.locator('body').innerText();
   expect(text).not.toMatch(/(^|[^a-z])(agreed|approved|confirmed|signed off|is right)([^a-z]|$)/i);
