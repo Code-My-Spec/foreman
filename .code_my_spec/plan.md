@@ -1,175 +1,208 @@
-# Plan: Foreman, from telling Claude how the work goes to a line they say is right
+# Plan: Foreman
 
-One journey, `interview-2dc572d1`, six stages: describe-work, agent-tools,
-correct-line, send-back, many-lines, full-factory.
+Two works, two journeys on one app:
+
+- `interview-2dc572d1` (landed): telling Claude how the work goes. Six stages:
+  describe-work, agent-tools, correct-line, send-back, many-lines, full-factory.
+  Its code stays, and its tests keep passing.
+- `interview-0614dff8` (this work): opening a factory folder and running it as
+  it is, answered from chat. Six stages: open-folder, give-work, steps-done,
+  owner-step, send-back-run, work-done.
+
+The proof of this work is John's marketing factory at `../marketing-factory`:
+three lines (plan, make, ship), eight stations, three kinds of work (post,
+refresh, video), steps done by agents, scripts and John.
 
 ## Stack
 
-- **Language and app**: Rust, one Cargo workspace at the repo root, one crate
-  `foreman`. Rust because the factory library is Rust and the owner asked for
-  Dioxus. Same lint settings as the factory (`unsafe_code = forbid`, clippy
-  pedantic).
-- **The factory library**: `factory = { git = "https://github.com/Code-My-Spec/factory", features = ["json"] }`.
-  It is used as it is and is not changed ("Factory should remain pure").
-  A line is exactly its model: `Config { lines, workers, workflows, routings, hold }`,
-  `Line { name, stations }`, `Station { name, worker, buffer, manual }`,
-  `Worker { name, person }`, `Workflow { name, steps }`,
-  `Step { name, actor, on, limit, timeout, retries, model }`,
-  `Routing { kind, version, operations }`, `Operation { at, run, demands, produces, on }`,
-  `Hold { worker, run }`.
-- **Kept**: SQLite on the owner's machine (`rusqlite`, bundled), in a file the
-  owner's machine keeps (`foreman.db`, path from `--db`).
-- **The screen**: one Dioxus component tree rendered on the server to a single
-  HTML page (`dioxus-ssr`) with its styles inline and nothing loaded from
-  outside, no script, no link, no form, no button. It is served at
-  `GET /screen` and is also the page the MCP server hands the chat as its
-  screen resource (`ui://foreman/screen`).
-- **How Claude changes things**: an MCP server (streamable HTTP, JSON-RPC at
-  `POST /mcp`) with the tools below. Every change is made through a tool; the
-  screen has no way to change anything.
-- **Browser test tool**: Playwright (Node, `tests/browser/`). Each test says
-  what the owner says to Claude by calling the MCP tools over HTTP, then opens
-  `/screen` in a browser and checks the words on the page.
-- **The one command**: `just test-browser`. It builds `foreman`, starts it on a
-  free port with a fresh empty SQLite file in a temp directory, runs every
-  Playwright test against it, and stops it. No stage depends on today's date.
-- **Other recipes**: `just copy-setup` stays as it is for now (nothing to set
-  up until the code lands; it will grow `cargo fetch` and `npm ci` for the
-  browser tests). `just check` runs `cargo fmt --check`, `cargo clippy`, `cargo test`,
-  then `just test-browser`.
-- **Tried first, by the builder** (the two open points; neither changes what
-  the tests check):
-  1. whether the chat shows the `ui://foreman/screen` page for a hand-set-up
-     local server. The page is one self-contained HTML document, which is what
-     such a screen needs. If the chat will not show a Dioxus page, the page
-     stays the same and only how it is handed over changes.
-  2. whether a packaged desktop extension shows the same screen. Findings are
-     written at the end of this file when known.
-- **Left for later** (the request's Later list): running one piece of work,
-  installing Foreman in the app, work going on with the chat closed, steps that
-  are commands, other programs handing in work. REST, websocket and hooks
-  around the factory are not built here: no stage needs them.
+- **Language and app**: Rust, one crate `foreman`, Dioxus 0.8 (fullstack),
+  axum, SQLite through sqlx. Lints as the factory (`unsafe_code = forbid`, clippy
+  pedantic). The commands (`just static`, `just run`, `just walk`, `just demo`)
+  are the justfile's.
+- **The factory library**: `factory = { git = ".../Code-My-Spec/factory", features = ["json"] }`,
+  used as it is and not changed ("Factory should remain pure"). Foreman links
+  it for its model and, read only, for its rules (`Factory::load`, `at`,
+  `waits`, `steps`, `latest`).
+- **How a folder is run (decided from the code, as the folder's own `./up`
+  does it)**: Foreman starts the library's own program as two child processes,
+  `harness serve <folder>/factory.json --db <db> --port 0` and
+  `harness work --url http://127.0.0.1:<port> --name foreman --free <worker>=<n> ...`.
+  The folder's `hooks.perform` program (`step.py` in the marketing factory) then
+  does each step, exactly as today. Foreman writes nothing into the folder's
+  config, program or plugin; it never edits `factory.json`.
+  - The harness program: `HARNESS` in the environment, else
+    `<folder>/../factory/target/release/harness` (what `./up` uses). A
+    `just harness` recipe builds it from the pinned factory repo into
+    `target/harness/bin/harness` and `walk-build` and `run` call it first, so
+    the tests have it. A missing program is refused with those words.
+  - The state: the harness's own database, `<folder>/plant.db` (as `./up`), so
+    work already on the line shows. A test's folder is a temp folder, so it is
+    a fresh one.
+  - The free hands per worker (`--free researcher=2 ...`): read, without
+    writing, from the folder's own `up` script's `--free name=n` words; with no
+    `up`, one of each worker. This is "as many as the factory's own workers
+    allow".
+  - Foreman reads the line and the work from the harness's HTTP: `GET /config`,
+    `GET /travelers`; it changes work only through `POST /travelers` (an
+    order), `POST /travelers/<key>/evidence` (the owner's answers and the
+    hold's). That is what `./desk` does. The harness is the only thing that
+    moves work.
+- **The screen**: one Dioxus component tree rendered on the server
+  (`dioxus-ssr`) to one self-contained HTML page: styles inline, nothing
+  loaded from outside, no script, no link, no form, no button, no field.
+  `GET /screen` and the resource `ui://foreman/screen`.
+- **How Claude changes things**: the MCP server at `POST /mcp`. Every change
+  is a tool; the screen has no way to change anything. The chat takes the place
+  of the folder's `./desk`.
+- **Browser tests**: Playwright (`browser/`), driven by the Rust journey tests in
+  `tests/journeys/` through `common::walk`. A test's folder is a small factory
+  made in a temp dir by `tests/common` (a `factory.json` with two lines, a
+  person's step, a script step that sends back, and a `step` program that does
+  the agent and script steps from a script of answers): the marketing factory's
+  own steps need Claude, accounts and a network, so the tests use a small folder
+  of the same shape, and the real marketing factory is the by-hand proof.
+  `just walk-run tests/<journey>.spec` runs one. No stage depends on today's date.
+- **Dependencies added**: `ureq` (to call the harness; run on a blocking thread,
+  never on the async executor).
+- **Tried first, by the builder** (the Open points; neither changes what the
+  tests check):
+  1. whether the screen can show work moving without a reload. Try a page
+     refresh that is a header or a `<meta http-equiv="refresh">` (neither is a
+     script, link or control); if the chat's screen does not honour it, the
+     page is as it is on the next look, which `steps-done` allows.
+  2. whether the chat shows a Dioxus page as `ui://foreman/screen` for a
+     hand-set-up local server, and whether a packaged desktop extension does
+     the same (first walk's two open points; T017 there was left open).
+  Findings are written in `## Findings` below.
+- **Later (not built)**: installing Foreman in the app; Foreman doing a step
+  itself; changing an opened factory's line from chat; the folder's own
+  `desk out`, `dates`, `posted`, `diff` helpers (they are the folder's program,
+  not the owner's words here); a restart reopening a running line mid-step.
 
-## What Foreman adds beside the factory
+## The actor, as before
 
-The factory's model has no place for what a step is told, or for the skills,
-MCP servers and plugins an agent gets, and it is not changed. Foreman keeps
-those itself, beside the factory's config, per workflow step (`step_kit`).
-The factory's `Step.actor` is a free word the engine does not read. Foreman
-reads it this way, everywhere:
-
-- `agent` is an agent;
-- `script` is a script;
-- anything else is a human, and the word is the human's name (`john`);
-  `human` alone is a human with no name given.
-
-Who does a station is shown as the station's worker (a `Worker` with `person`
-true is a human) and, for what runs there, the kind of each step's actor.
+`Step.actor` is a free word to the engine. Foreman reads it everywhere as:
+`agent` is an agent; `script` is a script; anything else is a person, and the
+word is the person's name (`john`); `human` alone is a person with no name.
 
 ## Structure
 
-Dependencies point one way: `pages` and `mcp` call `book`, `book` calls
-`store`, and nothing calls upward. Pages never touch the database.
+Dependencies point one way: `pages` and `mcp` call `desk` and `view`; `desk`
+calls `plant`, `folder`; `view` reads `folder` and the harness's answers; the
+first walk's `book` and `store` are untouched. Pages never touch the database
+or the harness.
 
-1. **`store`** (`src/store.rs`): owns the SQLite file and nothing else.
-   Functions: `open(path)`, `load_config() -> Config`, `save_config(&Config)`,
-   `load_kit() -> Vec<StepKit>`, `save_kit(&[StepKit])`, `load_focus() -> Option<String>`,
-   `save_focus(Option<&str>)`. Depends on nothing but `factory` types.
-2. **`book`** (`src/book.rs`): the line book. Owns every rule about the line
-   and its kit, once. Functions the rest may call: `add_line`, `remove_line`,
-   `add_worker`, `add_station`, `remove_station`, `move_station`,
-   `set_station_worker`, `add_workflow`, `add_step`, `remove_step`,
-   `add_routing`, `set_send_back` (an operation's `on`) and `set_step_send_back`
-   (a step's `on`), `set_hold`, `set_told`, `set_kit`, `focus_line`, `view()`.
-   Rules it keeps:
-   - an edit that makes `Config::validate` fail is refused with the factory's
-     own message, and nothing is changed or saved;
-   - the actor of a step is read as above; skills, MCP servers and plugins can
-     be set only on a step whose actor is `agent`, and are refused on a human's
-     or a script's step (so those stations show none of them);
-   - removing or renaming a step, workflow or station takes its kit with it;
-   - `focus_line` is refused for a line that does not exist;
-   - a line added becomes the focus (the line being talked about), unless the
-     owner asks for another.
-   Depends on `store`.
-3. **`view`** (`src/view.rs`): turns the book into the plain data the screen
-   shows (`Screen`): `lines: Vec<String>` (all names), `focus: Option<LineView>`,
-   `hold: Option<HoldView>`. A `LineView` is the line's name and its stations
-   in order; a `StationView` is the name, the worker (name and kind), the
-   steps run there for each kind of work (name, actor kind and name, told,
-   and for an agent its skills, MCP servers and plugins), and its
-   send-backs (outcome and the station or step it goes to). A send-back is
-   listed only where the owner said one exists. No "agreed" mark exists
-   anywhere. Depends on `book`'s read side.
-4. **`pages`** (`src/pages.rs`): the Dioxus components that draw a `Screen`
-   and `render() -> String` for the self-contained page. Reads only `Screen`.
-   Draws no `button`, `input`, `form`, `a` or `script`.
-5. **`mcp`** (`src/mcp.rs`): the MCP server: lists the tools, runs a tool by
-   calling `book`, answers with a short sentence of what changed (or the
-   refusal's words), and serves the `ui://foreman/screen` resource from
-   `pages`. Depends on `book`, `view`, `pages`.
-6. **`main`** (`src/main.rs`): reads `--db` and `--port`, opens the store,
-   serves `GET /screen` and `POST /mcp`. Nothing else.
+New, in `src/server/`:
 
-### The MCP tools (names are the owner's words, in the factory's own terms)
-
-`add_line`, `remove_line`, `add_worker` (name, person), `add_station` (line,
-name, worker, optional position), `remove_station`, `move_station`,
-`set_station_worker`, `add_workflow`, `add_step` (workflow, name, actor,
-position), `remove_step`, `add_routing` (kind, version, operations),
-`set_send_back` (kind, version, station, outcome, goes to), `set_step_send_back`,
-`set_hold` (worker, run), `set_told` (workflow, step, text),
-`set_kit` (workflow, step, skills, mcp_servers, plugins), `show_line` (name),
-`show_factory` (what is there now, as words, for Claude to read back).
-A tool that is refused returns the reason as an error and changes nothing.
+1. **`folder`** (`folder.rs`): reads a factory folder and nothing else, never
+   writes. `open(path) -> Opened` where `Opened { path, config: Config,
+   perform: Vec<String>, free: Vec<(String, usize)>, kit: Vec<StepKit> }`.
+   Refuses, with its reason: a folder that does not exist; no `factory.json`;
+   a `factory.json` that does not parse or that fails `Config::validate`
+   (the factory's own message); no `hooks.perform` ("nothing a loop can do").
+   The kit, a step's skills, MCP servers, plugins and what it is told: from
+   `foreman-kit.json` in the folder if it has one (a list of
+   `{workflow, step, told, skills, mcp_servers, plugins}`), else from
+   the folder's own `plugin/` where it says them (the builder reads the marketing
+   factory's `plugin/` and `README.md` to settle which file says what it is
+   told and which skills a step gets, and records it in Findings); a step with
+   none shows none. Skills and the rest only on an agent's step, as in the first
+   walk.
+2. **`plant`** (`plant.rs`): the running harness. `start(&Opened) -> Plant`
+   (spawns `serve` then `work`, waits for `<db>.port`, kills both when dropped
+   or replaced), `config()`, `travelers()`, `order(kind, key, station, note)`,
+   `evidence(key, [Evidence])`. One `Plant` at a time, held in an
+   `Extension<Arc<Mutex<Option<Plant>>>>`; opening another folder stops the
+   first. It is the only module that talks to a process or the network.
+3. **`desk`** (`desk.rs`): the rules the chat's `./desk` kept, once. A work is
+   its key (the name the owner gave).
+   - `open_folder(path)`: `folder::open`, `plant::start`, remember the path
+     (table `folder`).
+   - `order(kind, name, about)`: refused when no folder is open; with no or an
+     unknown kind, saying which kinds there are (`config.routings` kinds);
+     with no name; when that name is on the line and not finished ("already on
+     the line"); when that name finished as another kind (the engine keeps the
+     first kind, so say so). Else `plant::order` at the first operation of the
+     kind's newest routing, with `about` as the note.
+   - `waiting()`: every work parked at a step that is a person's
+     (`Factory::waits`), with what it wants (the step's name and note, the
+     last notes), and every work at the hold with why.
+   - `answer(name, outcome, note, file)`: only when the work is parked at a
+     step that is a person's (`waits(key)`; else refused: "it is at X, not
+     waiting for that"). Records evidence named for that step with the outcome
+     (`done` for yes, `rejected` for no with a reason, or the folder's own word
+     such as `retake`) and the note. `file` (a plain file name, no separators)
+     with `text`, if given, is first saved as `work/<name>/<file>` in the folder,
+     which is how `./desk answer` gives its dictation. `yes` and `no` are
+     `answer` with `done` and `rejected`; `no` with no reason is refused.
+   - `at_hold(name, retry|pass, note)`: only for a work at the hold; `retry`
+     records the hold workflow's `resolve` step done, as `./desk retry` does,
+     which sends it back where it was; `pass` is as `./desk pass` (the builder
+     reads the rest of `desk`) and sends the held draft on.
+   - `show_work(name)`: the work's whole evidence as words.
+   A step of an agent or a script is never answered here: the chat's Claude
+   does no step; the harness and the folder's program do.
+4. **`view`** (extended): `Screen` gains `factory: Option<FactoryView>`:
+   - the folder's name; every line with its stations in order, each with its
+     worker and kind (person or not); the workers; each workflow's steps with
+     who does each (kind of actor, a person's name), its kit, and where each
+     send-back goes; each kind of work with its route (operation order, and
+     each operation's send-backs); the hold (worker, workflow).
+   - `works: Vec<WorkView>`, every work on the line: name, kind, station,
+     state (`waiting`, `working`, `waiting on you`, `at the hold`, `done`), the
+     person it waits on, the steps done with who did each, how each ended and
+     its note, a person's answer as a short line, and each send-back shown on the
+     station it came from. Built with `Factory::load(config, travelers)`, using
+     `at`, `waits` and `visit`; a done work stays listed with every step.
+   When a folder is open the screen shows it; with none the first walk's line
+   is shown as before.
+5. **`pages`** (extended): draws the factory view and the works. Still reads
+   only `Screen`; still no `button`, `input`, `form`, `a` or `script`.
+6. **`mcp`** (extended): new tools `open_folder` (path), `order_work` (kind,
+   name, about), `waiting`, `show_work` (name), `answer` (name, outcome?, note?,
+   file?, text?), `yes` (name), `no` (name, why), `retry` (name, why?), `pass`
+   (name). A refusal is returned as the reason and changes nothing. The first
+   walk's tools stay; on an opened factory they are refused with "this
+   factory's line is its folder's: change it there" (changing it is Later).
+7. **`main`/`mod`**: `--db`/`DATABASE_URL`, as now; the plant extension; on
+   start, reopens the remembered folder if it is still a factory.
 
 ## Data
 
-In `foreman.db`:
+In Foreman's database (a new migration `20261219000000_folder.sql`):
 
-- `factory(id = 1, config)`: the factory's `Config` in its own JSON form
-  (the `json` feature). One row. Everything the factory model holds (lines,
-  stations, workers, workflows, steps, routings, hold) is kept this way and
-  nowhere else.
-- `step_kit(workflow, step, told, skills, mcp_servers, plugins)`, primary key
-  `(workflow, step)`. `told` is text and may be set on any step. `skills`,
-  `mcp_servers` and `plugins` are lists of names, empty unless the step's
-  actor is `agent`.
-- `focus(id = 1, line)`: the name of the line being talked about.
+- `folder(id = 1, path)`: the folder opened, so a restart reopens it.
 
-A fresh database holds an empty `Config`, no kit and no focus; the screen then
-says "No line yet. Tell Claude how your work goes."
+Everything else is the harness's: its `travelers` table (a work, its station,
+state, parked, and its evidence, each with the step, how it ended, its note,
+who ran it) in `plant.db`. Foreman keeps no copy of it.
 
 ## Pages
 
-- `GET /screen`: the screen, the only page. It shows the focus line's name,
-  then each station in order as a card: its name; "who does it" (the worker's
-  name and "human", "agent" or "script", with the name of a human beside it);
-  for each step run there, its name, who does it and, in a short read-only
-  line under it, what it is told; for an agent step, "Skills", "MCP servers"
-  and "Plugins" with the names (none shown for a human's or a script's step);
-  each send-back as "Sent back to <station> on <outcome>" (and for steps
-  "<step> goes back to <step> on <outcome>"). Below the line, "Other lines"
-  lists the other lines by name, and "Hold" shows who works the hold and by
-  which workflow. It has no controls and no mark that the line is right.
-  Stages here: all six.
-- `POST /mcp`: not a page; where Claude's tools are called. Stages: every
-  stage uses it to say what the owner says.
-- `ui://foreman/screen`: the same page, handed to the chat as its screen.
+- `GET /screen`: the only page. With a folder open: the factory (lines with
+  stations, workers, workflows' steps with who does each, kit, send-backs,
+  kinds with routes, the hold), then "Work" listing every work with its
+  station and state; each work shows its steps with who did each, how each
+  ended and its note, a person's answer in a short line under their step,
+  send-backs on the station they came from, "Waiting on <name>" for a
+  person's step, "At the hold: <step> <how it ended>", "Done" with every step
+  at the last station. No controls and no mark that anything is "right".
+- `POST /mcp`: Claude's tools. `ui://foreman/screen`: the same page.
 
 ## Stages to modules
 
 | Stage | Where it happens |
 |---|---|
-| describe-work | `add_line`, `add_worker`, `add_station`, `add_workflow`, `add_step`, `add_routing`, `set_told`; shown on `/screen` |
-| agent-tools | `set_kit` (refused for a human's or a script's step); shown on `/screen` |
-| correct-line | `move_station`, `remove_station`, `set_station_worker`, `remove_step`, `set_told`, `set_kit`; `/screen` shows the line as changed, with no mark and no control |
-| send-back | `set_send_back`, `set_step_send_back`; shown on the station |
-| many-lines | `add_line` again, `show_line`; `/screen` shows the focus line and lists the others |
-| full-factory | the marketing factory's own shape (three lines, six workers, workflows with steps that send back, three routings, a hold) said through the same tools, and shown |
+| open-folder | `open_folder` (`folder`, `plant`); the factory view on `/screen`; refusals for a missing folder, no `factory.json`, bad config, no program; nothing written in the folder |
+| give-work | `order_work` (`desk::order`); work at its first station on `/screen`; refusals for no or unknown kind (naming the kinds), no name, a name still going; many at once |
+| steps-done | the harness and the folder's program do the steps; `view` shows who did each, how it ended, the note; kit shown; `answer` refused for a step that is not the one waited at; the page refreshes by itself where it can |
+| owner-step | `waiting`, `answer`, `yes`, `no`; the work "Waiting on <name>" until `answer`; the answer shown under the step |
+| send-back-run | the harness sends back by the line's `on`; `view` shows the send-back on the station it came from and none elsewhere; `retry` and `pass` at the hold, shown |
+| work-done | the work finishes at its last station and stays listed, done, with every step, and nothing on the page changes it |
 
 ## Findings
 
+<<<<<<< HEAD
 (To be written by the builder when the two things in "Tried first" are known.)
 
 ---
@@ -253,3 +286,29 @@ workers, the workflows' steps with who does each, the send-backs, the kinds of
 work with routes, the hold, and each work with its steps, who did each, how
 each ended and its note. The slide of `pass-shown` is new, and shows a work
 passed on from the hold with its line, as the retry slide does.
+=======
+Written by the builder after the six stage tests passed. What was tried, and
+what was not:
+
+- **Does the screen refresh by itself?** Not built. A `<meta http-equiv="refresh">`
+  would reload the page under a reader and could not be tried in the
+  Claude desktop app from here (no desktop app was available to the build). The
+  page is as it is on the next look, which the `steps-done` stage allows.
+  Still open: try the meta refresh inside the chat.
+- **Does the chat show a Dioxus page** for a hand-set-up server and for a
+  packaged extension (first walk's T017)? Not tried: it needs the Claude
+  desktop app, which the build did not have. What is known: `GET /screen` and
+  the resource `ui://foreman/screen` answer one self-contained page (styles
+  inline, no script, no link, no control), which the browser tests read. Still open.
+- **Where the marketing factory keeps its kit**: `plugin/prompts/<step>.md` holds
+  what a step is told (`write.md`, `review.md`, `brief.md`, ...), and
+  `plugin/agents/` the agents. It has no file saying a step's skills, MCP servers
+  or plugins by workflow and step. `folder` therefore reads `foreman-kit.json`
+  if a folder has one, else shows the first 400 characters of
+  `plugin/prompts/<step>.md` as what the step is told, and no skills.
+- **Running the marketing factory by hand**: not done. Its steps need Claude,
+  accounts and a network (its README), and the build had none. The tests use a
+  small folder of the same shape. Still to do by John.
+- **`./desk pass`** is `POST /travelers` placing the held work at the station
+  after the one it was held from; `pass` does the same.
+>>>>>>> main

@@ -1,0 +1,68 @@
+title: From opening a factory folder to its work running, answered from chat
+slug: interview-0614dff8
+priority: P1
+after: []
+stages:
+  - id: open-folder
+    name: The owner tells Claude the folder
+    done_when: >-
+      After the owner tells Claude which folder their factory is in, the screen
+      shows that factory as it is: every line and its stations, the workers,
+      each workflow's steps with who does each and where each send-back goes,
+      each kind of work with its route, and the hold; a folder with no
+      factory.json is refused, saying why, and the screen shows no factory;
+      nothing in the folder is rewritten; the screen is for looking only and
+      offers no button, field or link.
+  - id: give-work
+    name: The owner orders a piece of work in chat
+    done_when: >-
+      After the owner orders in chat a piece of work with a kind, a short name
+      and what it is about, the screen shows that work, under that name, at the
+      first station of its kind's route, and the factory starts on it; an order
+      with no kind or an unknown kind is refused, saying which kinds there are,
+      and the screen shows no new work; an order with no name is refused; many
+      pieces of work may be ordered at once, as many as the factory's own
+      workers allow, and the screen lists every one with the station it is at
+      and whether it waits on the owner; the screen offers no control that
+      gives or moves work.
+  - id: steps-done
+    name: The factory does its own steps
+    done_when: >-
+      As the folder's own step program does each step it is given, the screen
+      shows the work at the station it is at, with each step done there showing
+      who did it, how it ended and its note, and shows the work at the next
+      station once the steps there have ended well; the chat's Claude does no
+      step of an agent or a script itself; a step ending reported for a step
+      that is not the work's current one is refused and the screen shows the
+      work unmoved; the screen shows work moving without the owner asking for
+      it by hand where the page can do that, and otherwise as it is on the
+      next look; a step's skills, plugins, MCP servers and what it is told show
+      where the folder says them.
+  - id: owner-step
+    name: A step is the owner's
+    done_when: >-
+      When the next step is the owner's, the screen shows the work waiting on
+      them, with the person's name where one was given and no sign that the
+      step ended, and Claude tells them what the step wants; it stays there,
+      whatever else Claude says, until the owner has answered in chat (their
+      answer, yes, or no with a reason); then the screen shows the step done by
+      that person, with a short read-only line under it holding their answer,
+      and the work moved on, or back where the line says.
+  - id: send-back-run
+    name: A send-back, or the work stops at the hold
+    done_when: >-
+      When a step ends in an outcome the line sends back, the screen shows the
+      work back at the station the line says, with what the steps already done
+      still shown there and the send-back shown on the station it came from,
+      and the work goes forward again from there; a station the work was never
+      sent back from shows no send-back; when a step ends in a way the line has
+      no send-back for, the screen shows the work stopped at the hold, with the
+      step and how it ended and why, until the owner tells Claude to send it
+      back where it was or pass it on, and then the screen shows it there.
+  - id: work-done
+    name: The work reaches the last station
+    done_when: >-
+      After the last station's steps have ended well, the screen shows the work
+      done at the last station, staying on the screen, with every step it went
+      through, who did each and how each ended, and no step left to do; the
+      screen still shows it done and offers no control that changes it.
