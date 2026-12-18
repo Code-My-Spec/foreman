@@ -45,3 +45,15 @@
 - Can work go back to an earlier station? He does not mind: show a send-back only where the owner says one exists, as the factory's routings allow.
 - What if you have more than one kind of work? Show the line we are talking about, with the others listed by name.
 - How does the line show that you said it is right? "No mark, just show the line"
+
+---
+
+# Take out the line-building tools and Foreman's own lines (interview-d7e76682)
+
+An addition to interview-5e2bc4e1 (the removal), decided by the owner: make it part of that same work if it is not built yet, else a work right after it.
+
+Remove the line-building tools and Foreman's own database of lines as well: add_line, remove_line, add_worker, add_station, remove_station, move_station, set_station_worker, add_workflow, add_step, remove_step, add_routing, set_send_back, set_step_send_back, set_hold, and the tables, stages, tests and slides that are only about a line made in chat. Such a line has no step program and can never run.
+
+Foreman is then two things only: a screen that shows an opened factory folder's line and its work moving, and the chat in place of the folder's ./desk (open a folder, order work, what is waiting, answer, yes, no, retry, pass). A line is changed by editing the folder's factory.json, as today. The first walk's journey (interview-2dc572d1) no longer applies: delete it and its tests, do not rewrite them.
+
+No questions are needed; take the smaller reading.

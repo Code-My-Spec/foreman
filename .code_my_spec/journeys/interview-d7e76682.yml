@@ -1,0 +1,39 @@
+title: Foreman is only the screen of an opened folder and the chat in place of its desk
+slug: interview-d7e76682
+priority: P1
+after: []
+stages:
+  - id: no-line-in-chat
+    name: A line is not made in chat
+    done_when: >-
+      Claude has no tool to add or remove a line, a worker, a station, a
+      workflow, a step or a routing, to move a station, to set who does a
+      station, a send-back or the hold: asking for any of add_line,
+      remove_line, add_worker, add_station, remove_station, move_station,
+      set_station_worker, add_workflow, add_step, remove_step, add_routing,
+      set_send_back, set_step_send_back or set_hold is refused as no such
+      tool, and the screen is unchanged; with no folder open the screen shows
+      no line and tells the owner to open a factory folder, and no line is
+      kept anywhere but in the folder's own factory.json; the screen offers
+      no button, field or link.
+  - id: folder-line-shown
+    name: The screen shows the opened folder's line
+    done_when: >-
+      After the owner tells Claude the folder their factory is in, the screen
+      shows that factory as the folder's factory.json says it: every line and
+      its stations in order, the workers, each workflow's steps with who does
+      each and where each sends work back, each kind of work with its route,
+      and the hold; after the owner edits factory.json in the folder and tells
+      Claude to open it again, the screen shows the line as it now reads; a
+      folder with no factory.json is refused, saying why, and nothing in the
+      folder is rewritten.
+  - id: desk-kept
+    name: The chat still stands in for the folder's desk
+    done_when: >-
+      With a folder open, the owner can still tell Claude to order a piece of
+      work, to say what is waiting, to answer a step that is theirs, to say
+      yes or no with a reason, to retry a held work and to pass one on, and
+      each is made through Claude's tools alone; the screen shows every piece
+      of work with its station, whether it waits on the owner, each step it
+      went through with who did it, how it ended and its note, the owner's
+      answers, the send-backs and the stop at the hold, as before.
