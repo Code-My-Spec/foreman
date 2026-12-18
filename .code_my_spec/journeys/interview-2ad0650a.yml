@@ -1,0 +1,26 @@
+title: Foreman leaves a running factory alone and stops only the factory it started
+slug: interview-2ad0650a
+priority: P1
+after: []
+stages:
+  - id: running-factory-kept
+    name: A factory already running is shown and answered, not started again
+    done_when: >-
+      When the owner tells Claude the folder of a factory that is already
+      running, meaning the folder's plant.db.port names a port that answers,
+      Foreman shows that factory on the screen and answers its work through
+      Claude's tools, and starts no harness serve and no harness work of its
+      own; the folder's plant.db.port is never deleted while its port
+      answers, and nothing else in the folder is rewritten; stopping Foreman
+      leaves that factory running, still answering on its port, with its own
+      workers; only when nothing answers on the port, or there is no port
+      file, does Foreman start a factory for the folder, as it does now.
+  - id: started-factory-stops
+    name: A factory Foreman started stops when Foreman stops
+    done_when: >-
+      A factory Foreman started for an opened folder stops when Foreman
+      stops, however Foreman is stopped: the harness serve and the harness
+      work it started are gone, and none of them is left running on the
+      machine; a test or a walk that opens a folder and ends leaves no
+      harness program behind; a factory Foreman did not start is never
+      stopped by it; the screen has no new part, button, field or link.

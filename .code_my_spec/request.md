@@ -57,3 +57,13 @@ Remove the line-building tools and Foreman's own database of lines as well: add_
 Foreman is then two things only: a screen that shows an opened factory folder's line and its work moving, and the chat in place of the folder's ./desk (open a folder, order work, what is waiting, answer, yes, no, retry, pass). A line is changed by editing the folder's factory.json, as today. The first walk's journey (interview-2dc572d1) no longer applies: delete it and its tests, do not rewrite them.
 
 No questions are needed; take the smaller reading.
+
+## interview-2ad0650a
+
+Two things found opening the real marketing factory by hand.
+
+1. A factory that is already running. The marketing factory is kept running by its own ./up, on plant.db in its folder. Today open_folder deletes the folder's plant.db.port and starts a second harness serve and a second set of workers on the same plant.db. That breaks the running factory and its ./desk, and two sets of workers would do the same work twice. Wanted: when the folder's plant.db.port names a port that answers, Foreman shows and answers that factory and starts nothing. It never deletes the port file of a factory that answers. Stopping Foreman leaves a factory it did not start running. Only when nothing answers does Foreman start one, as now.
+
+2. Factories left running. When Foreman is stopped, the harness serve and harness work it started keep running. 324 of them are left on this machine from tests and walks (just walk-run kills only the app). Wanted: a factory Foreman started stops when Foreman stops, however Foreman is stopped, and a test or walk leaves no harness program behind.
+
+Nothing else changes. No new screen parts.
