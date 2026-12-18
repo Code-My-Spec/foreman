@@ -132,9 +132,30 @@ fn header(name: &'static str, value: &'static str) -> SetResponseHeaderLayer<Hea
     )
 }
 
+/// When Foreman is told to stop (SIGTERM, SIGINT), stops the factory it started
+/// first. An end that is not told (SIGKILL) is covered by `plant`'s watcher.
+fn stop_with_signals() {
+    use tokio::signal::unix::{signal, SignalKind};
+    let (Ok(mut term), Ok(mut int)) = (
+        signal(SignalKind::terminate()),
+        signal(SignalKind::interrupt()),
+    ) else {
+        return;
+    };
+    tokio::spawn(async move {
+        tokio::select! {
+            _ = term.recv() => {}
+            _ = int.recv() => {}
+        }
+        desk::close();
+        std::process::exit(0);
+    });
+}
+
 /// Migrates, then serves on `IP` and `PORT`.
 pub fn run() {
     dioxus::serve(|| async move {
+        stop_with_signals();
         let db = connect().await?;
         MIGRATOR.run(&db).await?;
         desk::reopen(&db).await;
