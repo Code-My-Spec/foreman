@@ -1,0 +1,19 @@
+title: From telling Claude how the work goes to a line they say is right
+slug: interview-2dc572d1
+priority: P1
+after: []
+stages:
+  - id: describe-work
+    name: The owner tells Claude how their work goes
+    done_when: >-
+      After the owner tells Claude in chat how one kind of their work goes,
+      the screen shown in the chat lists their stations in the order they
+      said, each station showing its name and who does it; the screen is for
+      looking only and offers no button, field or link that changes the line.
+  - id: correct-line
+    name: The owner says what is wrong with the line
+    done_when: >-
+      After the owner tells Claude in chat what is wrong with the line, the
+      screen shows the line as they now say it, with the stations, their order
+      and who does each as corrected, and the screen still offers no way to
+      change the line itself: every change is made through Claude's tools.
