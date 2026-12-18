@@ -202,7 +202,27 @@ who ran it) in `plant.db`. Foreman keeps no copy of it.
 
 ## Findings
 
-(To be written by the builder when the Open points are known: whether the
-screen refreshes by itself; whether the chat shows a Dioxus page for a
-hand-set-up server and for a packaged extension; where the marketing
-factory's kit lives.)
+Written by the builder after the six stage tests passed. What was tried, and
+what was not:
+
+- **Does the screen refresh by itself?** Not built. A `<meta http-equiv="refresh">`
+  would reload the page under a reader and could not be tried in the
+  Claude desktop app from here (no desktop app was available to the build). The
+  page is as it is on the next look, which the `steps-done` stage allows.
+  Still open: try the meta refresh inside the chat.
+- **Does the chat show a Dioxus page** for a hand-set-up server and for a
+  packaged extension (first walk's T017)? Not tried: it needs the Claude
+  desktop app, which the build did not have. What is known: `GET /screen` and
+  the resource `ui://foreman/screen` answer one self-contained page (styles
+  inline, no script, no link, no control), which the browser tests read. Still open.
+- **Where the marketing factory keeps its kit**: `plugin/prompts/<step>.md` holds
+  what a step is told (`write.md`, `review.md`, `brief.md`, ...), and
+  `plugin/agents/` the agents. It has no file saying a step's skills, MCP servers
+  or plugins by workflow and step. `folder` therefore reads `foreman-kit.json`
+  if a folder has one, else shows the first 400 characters of
+  `plugin/prompts/<step>.md` as what the step is told, and no skills.
+- **Running the marketing factory by hand**: not done. Its steps need Claude,
+  accounts and a network (its README), and the build had none. The tests use a
+  small folder of the same shape. Still to do by John.
+- **`./desk pass`** is `POST /travelers` placing the held work at the station
+  after the one it was held from; `pass` does the same.
