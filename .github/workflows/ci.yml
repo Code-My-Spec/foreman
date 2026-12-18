@@ -1,0 +1,71 @@
+# CI on CodeMySpec's runners (label cms-ci): `just ci`. Its outcome
+# reaches CodeMySpec by GitHub's workflow_run webhook. Written by
+# CodeMySpec when it created this repo.
+name: ci
+on:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ci:
+    runs-on: [self-hosted, cms-ci]
+    timeout-minutes: 45
+    # Named, because a job in a container otherwise runs its steps in sh.
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+      id-token: write
+    container:
+      image: localhost:5000/cms-ci/rust:1
+      options: --cpus 4 --memory 12g
+      volumes:
+        - /home/ci/plugins:/home/ci/plugins:ro
+        - cms-ci-cargo:/usr/local/cargo/registry
+        - cms-ci-target-f3716584-2cf3-4309-a9e7-23e5b645c4a4:/cache/target
+    env:
+      MIX_ENV: test
+      CODEMYSPEC_PLUGIN: /home/ci/plugins/core
+      CODEMYSPEC_PLUGINS: /home/ci/plugins/core:/home/ci/plugins/hosting:/home/ci/plugins/rust:/home/ci/plugins/dioxus
+      EVIDENCE_CONTEXT: ci/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: true
+      - run: just ci
+      # The run's evidence, for reporting only: each .sarif and .ctrf.json
+      # goes to POST /api/evidence, signed in by the token GitHub gives
+      # this run for CodeMySpec (OIDC: it names this repo). Nothing reads
+      # it to decide anything, so it runs whether ci passed or failed and
+      # its own failure never changes the job's result. The tokens reach
+      # curl on stdin, never its command line.
+      - name: evidence
+        if: always()
+        continue-on-error: true
+        env:
+          CMS_SERVER: https://codemyspec.com
+          CMS_PROJECT_ID: f3716584-2cf3-4309-a9e7-23e5b645c4a4
+        run: |
+          shopt -s nullglob
+          files=(.code_my_spec/evidence/*.sarif .code_my_spec/evidence/*.ctrf.json)
+          [ "${#files[@]}" -gt 0 ] || exit 0
+          token="$(printf 'Authorization: bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+            curl -sS --fail -G -H @- --data-urlencode "audience=$CMS_SERVER" "$ACTIONS_ID_TOKEN_REQUEST_URL" |
+            jq -r '.value // empty')"
+          [ -n "$token" ] || { echo "::warning::GitHub gave no OIDC token: no evidence posted"; exit 0; }
+          echo "::add-mask::$token"
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          for f in "${files[@]}"; do
+            printf 'Authorization: Bearer %s\n' "$token" |
+              curl -sS --fail-with-body -o "$RUNNER_TEMP/evidence.reply" -H @- -H "Accept: application/json" \
+                --form-string "project_id=$CMS_PROJECT_ID" --form-string "commit=$GITHUB_SHA" \
+                --form-string "tree=$tree" --form-string "context=$EVIDENCE_CONTEXT" \
+                -F "evidence[]=@$f;type=application/json" "$CMS_SERVER/api/evidence" ||
+              echo "::warning::$f was not posted: $(head -c 300 "$RUNNER_TEMP/evidence.reply")"
+          done
+      - name: hand the checkout back to the runner
+        if: always()
+        run: chown -R "$(stat -c '%u:%g' "$GITHUB_WORKSPACE/..")" "$GITHUB_WORKSPACE" "$HOME"
