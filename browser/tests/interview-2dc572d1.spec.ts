@@ -1,12 +1,12 @@
 // The journey interview-2dc572d1, one test per stage, named "interview-2dc572d1: stage N".
 // The owner "tells Claude" by Claude's tools (POST /mcp); the screen (GET /screen) is only looked at.
+// There are no givens for this journey: a stage run alone first says what the stages before it said,
+// on an empty database; run together, each of those is said once.
 import { test, expect, type Page } from '@playwright/test';
-import { startsWhereGiven } from '../world';
 
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await startsWhereGiven('interview-2dc572d1', page);
 });
 
 let rpcId = 0;
@@ -23,6 +23,91 @@ async function say(page: Page, tool: string, args: Record<string, unknown>) {
 async function openScreen(page: Page) {
   const res = await page.goto('/screen');
   expect(res?.ok(), 'the screen is there').toBeTruthy();
+}
+
+// What the owner says in each stage, in order.
+const said: Record<number, () => Promise<void>> = {
+  1: async () => {
+    await say(page, 'add_line', { name: 'Content' });
+    await say(page, 'add_worker', { name: 'Quill', person: false });
+    await say(page, 'add_worker', { name: 'Maya', person: true });
+    await say(page, 'add_worker', { name: 'Pusher', person: false });
+    await say(page, 'add_station', { line: 'Content', name: 'Drafting', worker: 'Quill' });
+    await say(page, 'add_station', { line: 'Content', name: 'Reviewing', worker: 'Maya' });
+    await say(page, 'add_station', { line: 'Content', name: 'Publishing', worker: 'Pusher' });
+    await say(page, 'add_workflow', { name: 'draft-flow' });
+    await say(page, 'add_workflow', { name: 'review-flow' });
+    await say(page, 'add_workflow', { name: 'publish-flow' });
+    await say(page, 'add_step', { workflow: 'draft-flow', name: 'write', actor: 'agent', position: 1 });
+    await say(page, 'add_step', { workflow: 'review-flow', name: 'read', actor: 'maya', position: 1 });
+    await say(page, 'add_step', { workflow: 'publish-flow', name: 'push', actor: 'script', position: 1 });
+    await say(page, 'add_routing', {
+      kind: 'post',
+      version: 1,
+      operations: [
+        { at: 'Drafting', run: 'draft-flow' },
+        { at: 'Reviewing', run: 'review-flow' },
+        { at: 'Publishing', run: 'publish-flow' },
+      ],
+    });
+    await say(page, 'set_told', { workflow: 'draft-flow', step: 'write', text: 'Write the post from the brief' });
+    await say(page, 'set_told', { workflow: 'review-flow', step: 'read', text: 'Read it for tone and facts' });
+    await say(page, 'set_told', { workflow: 'publish-flow', step: 'push', text: 'Put it on the blog' });
+  },
+  2: async () => {
+    await say(page, 'set_kit', {
+      workflow: 'draft-flow',
+      step: 'write',
+      skills: ['tone-guide'],
+      mcp_servers: ['wordpress'],
+      plugins: ['seo-pack'],
+    });
+  },
+  3: async () => {
+    await say(page, 'move_station', { line: 'Content', name: 'Publishing', position: 2 });
+    await say(page, 'add_worker', { name: 'Ravi', person: true });
+    await say(page, 'set_station_worker', { line: 'Content', station: 'Reviewing', worker: 'Ravi' });
+    await say(page, 'set_told', { workflow: 'draft-flow', step: 'write', text: 'Write the post in two hundred words' });
+    await say(page, 'set_kit', {
+      workflow: 'draft-flow',
+      step: 'write',
+      skills: ['short-form'],
+      mcp_servers: ['wordpress'],
+      plugins: ['seo-pack'],
+    });
+  },
+  4: async () => {
+    await say(page, 'set_send_back', {
+      kind: 'post',
+      version: 1,
+      station: 'Reviewing',
+      outcome: 'rejected',
+      goes_to: 'Drafting',
+    });
+  },
+  5: async () => {
+    await say(page, 'add_worker', { name: 'Sorter', person: false });
+    await say(page, 'add_line', { name: 'Support' });
+    await say(page, 'add_station', { line: 'Support', name: 'Triaging', worker: 'Sorter' });
+  },
+};
+
+const done = new Set<number>();
+// Says what the stages before n said, each once.
+async function before(n: number) {
+  for (let i = 1; i < n; i++) {
+    if (!done.has(i)) {
+      await said[i]();
+      done.add(i);
+    }
+  }
+}
+async function own(n: number) {
+  await before(n);
+  if (!done.has(n)) {
+    await said[n]();
+    done.add(n);
+  }
 }
 
 // The text of each named station's card, in the order the stations are shown.
@@ -54,31 +139,7 @@ async function noControls(page: Page) {
 
 test('interview-2dc572d1: stage 1 describe-work', async () => {
   await openScreen(page);
-  await say(page, 'add_line', { name: 'Content' });
-  await say(page, 'add_worker', { name: 'Quill', person: false });
-  await say(page, 'add_worker', { name: 'Maya', person: true });
-  await say(page, 'add_worker', { name: 'Pusher', person: false });
-  await say(page, 'add_station', { line: 'Content', name: 'Drafting', worker: 'Quill' });
-  await say(page, 'add_station', { line: 'Content', name: 'Reviewing', worker: 'Maya' });
-  await say(page, 'add_station', { line: 'Content', name: 'Publishing', worker: 'Pusher' });
-  await say(page, 'add_workflow', { name: 'draft-flow' });
-  await say(page, 'add_workflow', { name: 'review-flow' });
-  await say(page, 'add_workflow', { name: 'publish-flow' });
-  await say(page, 'add_step', { workflow: 'draft-flow', name: 'write', actor: 'agent', position: 1 });
-  await say(page, 'add_step', { workflow: 'review-flow', name: 'read', actor: 'maya', position: 1 });
-  await say(page, 'add_step', { workflow: 'publish-flow', name: 'push', actor: 'script', position: 1 });
-  await say(page, 'add_routing', {
-    kind: 'post',
-    version: 1,
-    operations: [
-      { at: 'Drafting', run: 'draft-flow' },
-      { at: 'Reviewing', run: 'review-flow' },
-      { at: 'Publishing', run: 'publish-flow' },
-    ],
-  });
-  await say(page, 'set_told', { workflow: 'draft-flow', step: 'write', text: 'Write the post from the brief' });
-  await say(page, 'set_told', { workflow: 'review-flow', step: 'read', text: 'Read it for tone and facts' });
-  await say(page, 'set_told', { workflow: 'publish-flow', step: 'push', text: 'Put it on the blog' });
+  await own(1);
 
   await openScreen(page);
   const c = await cards(page, ['Drafting', 'Reviewing', 'Publishing']);
@@ -94,13 +155,7 @@ test('interview-2dc572d1: stage 1 describe-work', async () => {
 
 test('interview-2dc572d1: stage 2 agent-tools', async () => {
   await openScreen(page);
-  await say(page, 'set_kit', {
-    workflow: 'draft-flow',
-    step: 'write',
-    skills: ['tone-guide'],
-    mcp_servers: ['wordpress'],
-    plugins: ['seo-pack'],
-  });
+  await own(2);
   await openScreen(page);
   const c = await cards(page, ['Drafting', 'Reviewing', 'Publishing']);
   for (const w of ['tone-guide', 'wordpress', 'seo-pack']) {
@@ -112,17 +167,7 @@ test('interview-2dc572d1: stage 2 agent-tools', async () => {
 
 test('interview-2dc572d1: stage 3 correct-line', async () => {
   await openScreen(page);
-  await say(page, 'move_station', { line: 'Content', name: 'Publishing', position: 2 });
-  await say(page, 'add_worker', { name: 'Ravi', person: true });
-  await say(page, 'set_station_worker', { line: 'Content', station: 'Reviewing', worker: 'Ravi' });
-  await say(page, 'set_told', { workflow: 'draft-flow', step: 'write', text: 'Write the post in two hundred words' });
-  await say(page, 'set_kit', {
-    workflow: 'draft-flow',
-    step: 'write',
-    skills: ['short-form'],
-    mcp_servers: ['wordpress'],
-    plugins: ['seo-pack'],
-  });
+  await own(3);
   await openScreen(page);
   const c = await cards(page, ['Drafting', 'Publishing', 'Reviewing']);
   expect(c['Drafting']).toContain('Write the post in two hundred words');
@@ -137,13 +182,7 @@ test('interview-2dc572d1: stage 3 correct-line', async () => {
 
 test('interview-2dc572d1: stage 4 send-back', async () => {
   await openScreen(page);
-  await say(page, 'set_send_back', {
-    kind: 'post',
-    version: 1,
-    station: 'Reviewing',
-    outcome: 'rejected',
-    goes_to: 'Drafting',
-  });
+  await own(4);
   await openScreen(page);
   const c = await cards(page, ['Drafting', 'Publishing', 'Reviewing']);
   expect(c['Reviewing']).toMatch(/sent back|goes back|back to/i);
@@ -154,9 +193,7 @@ test('interview-2dc572d1: stage 4 send-back', async () => {
 
 test('interview-2dc572d1: stage 5 many-lines', async () => {
   await openScreen(page);
-  await say(page, 'add_worker', { name: 'Sorter', person: false });
-  await say(page, 'add_line', { name: 'Support' });
-  await say(page, 'add_station', { line: 'Support', name: 'Triaging', worker: 'Sorter' });
+  await own(5);
   await openScreen(page);
   let text = await page.locator('body').innerText();
   expect(text).toContain('Triaging');
@@ -177,6 +214,7 @@ test('interview-2dc572d1: stage 5 many-lines', async () => {
 
 test('interview-2dc572d1: stage 6 full-factory', async () => {
   await openScreen(page);
+  await before(6);
   for (const w of ['Scout', 'Writer', 'Designer', 'Analyst', 'Ops']) {
     await say(page, 'add_worker', { name: w, person: false });
   }
