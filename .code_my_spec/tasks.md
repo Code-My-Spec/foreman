@@ -26,3 +26,17 @@ Journey: `interview-2dc572d1`, 6 stages, 17 tasks. The tests are in `browser/tes
 - [ ] T017 [interview-2dc572d1] Write the findings on the two open points (a Dioxus page as the screen in chat; a packaged extension showing it) as `## Findings` at the end of `plan.md`, after trying each (`.code_my_spec/plan.md`)
 
 Passing the six stage tests is the work.
+
+## interview-5e2bc4e1
+
+Journey: `interview-5e2bc4e1`, 3 stages, 7 tasks. The tests are in `browser/tests/interview-5e2bc4e1.spec.ts` and `tests/journeys/interview_5e2bc4e1.rs`. Built on top of interview-0614dff8 once it has landed, so the files named below (`folder.rs`, `desk.rs`) come from it; numbering here carries on from T017 and leaves T018 onward to that work's own tasks, so renumber to follow them if they differ. This work removes; the one thing it adds is the pass line. The tests that were only about what a step is told or given, and their slides, are the tester's to remove.
+
+- [ ] T101 [interview-5e2bc4e1] New migration dropping `step_kit`; remove `load_kit` and `save_kit` (`migrations/`, `src/server/store.rs`) (stage 1 plain-steps)
+- [ ] T102 [interview-5e2bc4e1] `book`: remove `set_told`, `set_kit`, the agent-only kit rule and the kit going with a removed or renamed step (`src/server/book.rs`) (stage 1 plain-steps)
+- [ ] T103 [interview-5e2bc4e1] `mcp`: remove the `set_told` and `set_kit` tools from the list and from `LINE_TOOLS`, so calling either is refused as no such tool (`src/server/mcp.rs`) (stage 1 plain-steps)
+- [ ] T104 [interview-5e2bc4e1] `folder`: stop reading `foreman-kit.json` and `plugin/prompts/<step>.md`; a folder with no `factory.json` is still refused and nothing in the folder is rewritten (`src/server/folder.rs`) (stage 1 plain-steps)
+- [ ] T105 [P] [interview-5e2bc4e1] `view` and `pages`: drop the told line and the Skills, MCP servers and Plugins lines; a step shows its name, who does it and its send-backs; still no button, input, form, link or script (`src/server/view.rs`, `src/server/pages.rs`) (stages 1 plain-steps, 2 line-kept)
+- [ ] T106 [interview-5e2bc4e1] `desk::pass` records "passed on from the hold to <station>" as evidence on the work, as a retry does, and `view` and `pages` show it under the steps already done; a work never held shows none (`src/server/desk.rs`, `src/server/view.rs`, `src/server/pages.rs`) (stage 3 pass-shown)
+- [ ] T107 [interview-5e2bc4e1] Run the walk-2 tests and nextest, fmt and clippy: everything else on the screen and in the tools is as it was (stage 2 line-kept)
+
+Passing the three stage tests is the work.
