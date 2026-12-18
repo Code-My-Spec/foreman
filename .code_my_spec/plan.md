@@ -239,3 +239,17 @@ is, under the steps the work went through.
 
 None new. What walk 2 left open (the chat showing the page, the screen refresh,
 the marketing factory run by hand) is still open.
+
+## Demo slides
+
+The demo slides are the ones each browser test leaves for its stage (the demo
+step runs `just demo-walk`, which walks the tests with `SLIDES_DIR` set). The
+slides that are only about what a step is told, or about the skills, MCP
+servers and plugins an agent gets, go: the slide of the stage `agent-tools`
+and the told and kit slides of the landed journeys, with the tests that leave
+them (those tests are the tester's to remove; the builder does not touch
+`browser/` or `tests/`). Every other slide stays: the line, the stations, the
+workers, the workflows' steps with who does each, the send-backs, the kinds of
+work with routes, the hold, and each work with its steps, who did each, how
+each ended and its note. The slide of `pass-shown` is new, and shows a work
+passed on from the hold with its line, as the retry slide does.
