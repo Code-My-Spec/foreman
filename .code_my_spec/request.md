@@ -86,3 +86,13 @@
 - "Basically the goal here should be that they build their own line and then it runs."
 - "It should work like the factory and assign an agent, a human, or a script right?"
 - Solved, once both walks exist: someone who has never seen it describes their work, and within about 30 minutes one real piece of work has gone through every station of their own line.
+
+## Round 1 answers (interview-0614dff8)
+
+- Is this what you want built? "Not quite. I want to be able to get the marketing factory into Foreman and see it in the UI and be able to run the workflow as it is with all the skills and customization. Open the folder and run it as is: the folder's step program still does each step, and the chat replaces ./desk." The changed request is `.code_my_spec/intake/running-one-piece-of-work.md`: the owner names a factory folder (factory.json plus its step program); Foreman shows it and runs it with the factory library as the folder's ./up does; the chat's Claude does no agent step itself, it only orders work and passes on the owner's answers. Foreman's own agents and commands are for later.
+- How is a piece of work named on the screen? "You give it a short name when you hand it in, and the screen shows that name." The name is the work's key.
+- Which line does the work go on? "The kind of work I name when I order it decides its route, as in the factory: post, refresh or video." An order with no kind or an unknown kind is refused, saying which kinds there are.
+- A second piece of work while one is going? "Yes, many at once, as many as the factory's own workers allow. The screen shows all of them."
+- When the work is done? "The finished work stays on the screen, done at the last station with every step it went through."
+- A step ends in a way the line has no send-back for? "The work is shown stopped at the Hold, with the step and how it ended, until you tell Claude what to do."
+- A person's answer at their step? "Yes: a short read-only line under the step with their answer, next to who did it and how it ended."
