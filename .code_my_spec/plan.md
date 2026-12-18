@@ -289,3 +289,77 @@ page.
 
 None new. What walk 2 left open (the chat showing the page, the screen refresh,
 the marketing factory run by hand) is still open.
+
+---
+
+# Plan: interview-2ad0650a, Foreman leaves a running factory alone and stops only the factory it started
+
+Two changes in how an opened folder's factory is run, nothing else. The stack,
+the one test command (`just walk-run`, `just run`), the page (`GET /screen`,
+no control of any kind) and the tools are unchanged; no screen part is added.
+Built on the modules `desk` and `plant` as they stand. Two stages:
+running-factory-kept, started-factory-stops.
+
+## Structure
+
+- **`plant`** (`src/server/plant.rs`), the one module that talks to a process
+  or a network, gains two things:
+  - `Plant::attach(opened)`: reads the folder's `plant.db.port`; when it holds
+    a port and `GET /travelers` on 127.0.0.1 at that port answers (a short
+    timeout, a few seconds), it returns a `Plant` over that port with no
+    children and `started = false`. It writes and deletes nothing. When there
+    is no port file, or nothing answers, it returns none.
+  - `Plant::start(opened)` tries `attach` first. Only when nothing answers does
+    it remove the stale port file and start `harness serve` and `harness work`
+    as it does now, with `started = true`. The port file of a factory that
+    answers is never deleted, and nothing else in the folder is rewritten.
+  - A `Plant` that attached has no children, so dropping it stops nothing: a
+    factory Foreman did not start is never stopped by it.
+- **Stopping what Foreman started**, in `plant`, three ways, so it holds
+  however Foreman ends:
+  1. `Drop` kills and waits for the children, as now. It runs when a different
+     folder is opened (`desk::start` drops the old open one first, which stops
+     the factory Foreman started for it and leaves an attached one alone) and
+     when Foreman closes in order.
+  2. `desk::close()` takes the open folder out of its lock and drops it. A
+     handler for SIGTERM and SIGINT (`tokio::signal`, started in
+     `server::run` inside the serve closure) calls it, then exits. This is
+     what `just walk-run` (`kill $!`) and a stopped service send.
+  3. A watcher for an end that runs nothing (SIGKILL, a crash): the children
+     start in a process group of their own (`CommandExt::process_group`), and
+     with them a small `sh` watcher in a group of its own that waits until
+     Foreman's pid is gone and then signals the children's group
+     (`kill -TERM -- -<group>`). `Drop` kills the watcher first, so it never
+     signals a group that was stopped in order.
+- **`desk`** (`src/server/desk.rs`): `start` says in its reply, when the
+  factory was already running, that Foreman is using the factory already
+  running and started nothing, and otherwise says what it says now. The
+  reply is the only place the person is told; `view` and `pages` are
+  unchanged.
+- **`mcp`**, **`view`**, **`pages`**, **`folder`**, **`store`**: unchanged.
+
+## Data
+
+Nothing new is kept. Whether a factory was started by Foreman lives only in the
+running `Plant` (`started`); the folder's `plant.db` and `plant.db.port` belong
+to the factory, and Foreman only reads the port.
+
+## Pages
+
+None added or changed: `GET /screen`, drawn as before from the running
+factory, whether Foreman started it or found it.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| running-factory-kept | `plant::attach` and the order in `plant::start`; `desk::start`'s reply; the port file never deleted while it answers; stopping Foreman (a `Plant` with no children) leaves it running |
+| started-factory-stops | `Plant` `Drop`; `desk::close` and the SIGTERM/SIGINT handler in `server::run`; the process-group watcher for SIGKILL; opening a different folder drops the old `Plant` |
+
+## Findings
+
+Not tried here. What earlier walks left open (the chat showing the page, the
+screen refresh) is still open. The marketing factory is the real case to try by
+hand: kept running by its own `./up`, open it from Foreman, and see nothing
+second starts and its `./desk` still works; then stop Foreman and see it still
+answers.
