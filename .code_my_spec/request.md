@@ -73,3 +73,13 @@ Nothing else changes. No new screen parts.
 - Is this what you want built? Yes, that is right.
 - When Foreman opens a running factory, should Claude say so in its reply? Yes, say it is using the factory already running.
 - If you open a different folder, should the factory Foreman started for the first one stop? Yes, stop it.
+
+## interview-360a9229
+
+The screen is a text list and it looks bad. I want a board I can read at a glance, for whatever factory folder is open.
+
+Across the top, the lines as one rail running left to right: a dot for each station, with the line's name over its group of stations. Under each station, a column. Each work on the line is a card in the column of the station it is at. A card shows the work's name, its kind, and its state in a colour and a word: working, waiting on a person (with who, and this one should stand out most), done. Each station shows who does it. The steps inside a station are there but lighter than the cards. Where work can be sent back, show it on the rail without the marks piling on top of each other. The hold sits apart from the line, with the works stopped in it and why, and it must fit the window without scrolling sideways on a laptop. Many works at one station must stack and still be readable (my real factory has eight waiting at one station). The board keeps itself current so I see work move without reloading. Light and dark. Few words. Still view only.
+
+Two mocks to take from, the rail from the first and the cards from the second:
+/private/tmp/claude-501/s/269498340212/scratchpad/design/mock.html
+/private/tmp/claude-501/s/269498340212/scratchpad/design-kanban/mock.html

@@ -1,0 +1,44 @@
+title: The screen is a board that can be read at a glance
+slug: interview-360a9229
+priority: P1
+after: []
+stages:
+  - id: rail-and-columns
+    name: The lines are a rail with a column under each station
+    done_when: >-
+      With a factory folder open, the top of the screen shows its lines as one
+      rail running left to right: a dot for each station, with the line's name
+      over its group of stations; under each station is a column, and the
+      station shows who does it; the steps inside a station are there but
+      lighter than the cards; with no folder open the screen tells the owner
+      to open a factory folder, as before.
+  - id: work-cards
+    name: Each work is a card at its station, in a colour and a word
+    done_when: >-
+      Each work on the line is a card in the column of the station it is at,
+      showing the work's name, its kind, and its state in a colour and a word:
+      working, waiting on a person, or done; a card waiting on a person says
+      who and stands out most of all the cards; a work that is done stays
+      listed, in its last column, and nothing on the board changes it.
+  - id: send-backs-on-rail
+    name: Where work can be sent back, the rail shows it
+    done_when: >-
+      Where the line sends work back from one station to an earlier one, the
+      rail shows it, and only where the factory's own line says so; several
+      send-backs on one rail do not pile on top of each other, and each can
+      still be read.
+  - id: hold-and-crowd
+    name: The hold sits apart, and many works at one station still read
+    done_when: >-
+      The hold sits apart from the line, with the works stopped in it and why
+      each is stopped, and it fits the window without scrolling sideways on a
+      laptop; eight works waiting at one station stack in that column and each
+      card stays readable.
+  - id: board-stays-current
+    name: The board keeps itself current, in light and dark, view only
+    done_when: >-
+      The board keeps itself current: when a work moves, ends a step, waits on
+      a person or is stopped at the hold, the owner sees it without reloading
+      the page; it reads well in a light colour scheme and in a dark one; it
+      says few words; it still has no button, field, link or script that
+      changes anything, and nothing in the opened folder is rewritten.
