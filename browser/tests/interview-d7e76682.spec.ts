@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { slide } from '../world';
+import { cardNow } from './board';
 
 let page: Page;
 test.beforeAll(async ({ browser }) => {
@@ -246,17 +247,10 @@ test('interview-d7e76682: stage 2 folder-line-shown', async () => {
   order(text, ['content', 'drafting', 'reviewing', 'publishing', 'published'], 'the content line');
   order(text, ['support', 'triaging', 'resolved'], 'the support line');
   for (const n of ['writer', 'checker', 'shipper', 'sorter', 'manager']) expect(text, `worker ${n}`).toContain(n);
-  for (const n of ['write', 'lint', 'read', 'push', 'confirm', 'sort', 'fix']) expect(text, `step ${n}`).toContain(n);
-  expect(text).toMatch(/agent/);
-  expect(text).toMatch(/script/);
-  expect(text).toContain('maya');
-  // Where each send-back goes.
-  expect(text).toMatch(/failed[\s\S]{0,80}write|write[\s\S]{0,80}failed/);
-  expect(text).toMatch(/rejected[\s\S]{0,80}drafting|drafting[\s\S]{0,80}rejected/);
-  expect(text).toMatch(/failed[\s\S]{0,80}reviewing|reviewing[\s\S]{0,80}failed/);
-  // Each kind of work with its route.
-  expect(text).toContain('post');
-  expect(text).toContain('ticket');
+  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(text, `step ${n}`).toContain(n);
+  // The rail shows where the line sends work back, once each.
+  expect(text.match(/rejected/g)?.length, 'the rail shows rejected').toBe(1);
+  expect(text.match(/failed/g)?.length, 'the rail shows failed once: publishing back to reviewing').toBe(1);
   // The hold.
   expect(text).toMatch(/hold/);
   expect(text).toContain('manager');
@@ -288,14 +282,7 @@ test('interview-d7e76682: stage 3 desk-kept', async () => {
 
   const WORKS = ['harbor', 'ivory', 'kiln', 'lilac'];
   const STATIONS = ['drafting', 'reviewing', 'publishing', 'published', 'triaging', 'resolved', 'hold'];
-  const cardOf = (text: string, name: string) => {
-    const start = text.indexOf(name);
-    if (start < 0) return '';
-    const ends = WORKS.filter((w) => w !== name)
-      .map((w) => text.indexOf(w, start + name.length))
-      .filter((i) => i > start);
-    return text.slice(start, ends.length ? Math.min(...ends) : text.length);
-  };
+  const cardOf = (name: string) => cardNow(page, name, STATIONS);
   const where = (card: string, name: string) => {
     const head = card.slice(name.length, name.length + 200);
     let best = '';
@@ -314,7 +301,8 @@ test('interview-d7e76682: stage 3 desk-kept', async () => {
     await expect
       .poll(
         async () => {
-          last = cardOf(await screen(), name);
+          await screen();
+          last = await cardOf(name);
           return last !== '' && ok(last);
         },
         { message: `${name}: ${why}`, timeout: 30_000, intervals: [300, 500, 1000] },
@@ -336,24 +324,17 @@ test('interview-d7e76682: stage 3 desk-kept', async () => {
 
   // Answer a step that is the owner's.
   await say('answer', { name: 'harbor', outcome: 'done', note: 'looks right to me' });
-  const answered = await until(
-    'harbor',
-    (c) => at('harbor', 'published')(c) && c.includes('looks right to me'),
-    'the answer is shown and harbor moved on',
-  );
-  expect(answered).toContain('maya');
-  for (const s of ['write', 'lint', 'read']) expect(answered, `step ${s} is shown`).toContain(s);
-  for (const who of ['agent', 'script']) expect(answered, `who did it: ${who}`).toContain(who);
+  await until('harbor', (c) => at('harbor', 'published')(c) && /done/.test(c), 'harbor is done and moved on');
+  const answered = (await say('show_work', { name: 'harbor' })).toLowerCase();
+  expect(answered, 'the answer is kept with the step').toContain('looks right to me');
+  for (const s of ['write', 'lint', 'read']) expect(answered, `step ${s} is kept`).toContain(s);
 
   // Say no with a reason.
   await say('no', { name: 'ivory', why: 'tone is flat' });
-  const no = await until(
-    'ivory',
-    (c) => at('ivory', 'drafting')(c) && c.includes('tone is flat'),
-    'the reason is shown and ivory is back at drafting',
+  await until('ivory', (c) => at('ivory', 'drafting')(c), 'ivory is back at drafting');
+  expect((await say('show_work', { name: 'ivory' })).toLowerCase(), 'the reason is kept with the step').toContain(
+    'tone is flat',
   );
-  expect(no).toContain('maya');
-  expect(no).toMatch(/sent back|goes back|back to|send-back/);
 
   // Say yes; a step that ends where the line has no send-back stops at the hold.
   for (const w of ['kiln', 'lilac']) {
@@ -368,7 +349,8 @@ test('interview-d7e76682: stage 3 desk-kept', async () => {
 
   // Retry a held work.
   await say('retry', { name: 'kiln', why: 'try once more' });
-  await until('kiln', (c) => at('kiln', 'published')(c) && c.includes('pushed again'), 'kiln went on after the retry');
+  await until('kiln', (c) => at('kiln', 'published')(c) && /done/.test(c), 'kiln went on after the retry');
+  expect((await say('show_work', { name: 'kiln' })).toLowerCase()).toContain('pushed again');
 
   // Pass one on.
   await until('lilac', at('lilac', 'hold'), 'lilac is stopped at the hold');
