@@ -171,3 +171,89 @@ says "No line yet. Tell Claude how your work goes."
 ## Findings
 
 (To be written by the builder when the two things in "Tried first" are known.)
+
+---
+
+# Plan: interview-d7e76682, Foreman is only the screen of an opened folder and the chat in place of its desk
+
+This work removes. It is built on top of interview-0614dff8 (open a factory
+folder and run it) and interview-5e2bc4e1 (a step is only its name, who does it
+and where it sends work back), both of which must have landed first: the
+modules `folder`, `desk` and `plant` below come from them, and what 5e2bc4e1
+takes out (the told and kit) is already gone when this starts. If 5e2bc4e1 is
+not yet built when this is, the order is still the same: it first, this after.
+The stack, the one test command (`just walk-run`, `just check`) and the page
+(`GET /screen`, no control of any kind) are unchanged. Three stages:
+no-line-in-chat, folder-line-shown, desk-kept.
+
+## Structure
+
+Foreman is two things: the screen of an opened folder's factory and its work,
+and the chat's tools that stand in for the folder's `./desk`. A line is changed
+only by editing the folder's `factory.json`.
+
+- **`book`** (`src/server/book.rs`): removed whole: `add_line`, `remove_line`,
+  `add_worker`, `add_station`, `remove_station`, `move_station`,
+  `set_station_worker`, `add_workflow`, `add_step`, `remove_step`,
+  `add_routing`, `set_send_back`, `set_step_send_back`, `set_hold`, the focus
+  rules and the validation that guarded them. Whatever the screen still needs
+  from it (reading the opened folder's `Config`) lives in `folder`.
+- **`store`** (`src/server/store.rs`): drops `load_config`, `save_config`,
+  `load_focus`, `save_focus`. A new migration drops the tables `factory` and
+  `focus` (the old migrations are not edited). It keeps only the folder path
+  of the opened folder (`load_folder`, `save_folder`), as walk 2 has it.
+- **`folder`** (`src/server/folder.rs`): `open(path)` is the one place a line
+  comes from: it reads `factory.json` through the factory library, refuses a
+  folder without one saying why, rewrites nothing. Opening again reads the file
+  again, so an edit shows.
+- **`view`**, **`pages`**: the screen is built only from the opened folder's
+  factory and its works. With no folder open it shows no line and the words
+  "Open a factory folder" for the owner to tell Claude. The "Other lines"
+  list and the focus line of walk 1 go; every line of the folder's factory is
+  shown, as walk 2 shows it. Still no button, input, form, link or script.
+- **`mcp`** (`src/server/mcp.rs`): the tool list is `open_folder`,
+  `order_work`, `waiting`, `show_work`, `answer`, `yes`, `no`, `retry`,
+  `pass`. The fourteen line tools (and `show_line`, `show_factory`, which show
+  a line made in chat) are not tools: asking for one is refused as no such
+  tool. `LINE_TOOLS` and its "refused once a folder is open" rule go, since
+  there is nothing left for them to guard.
+- **`desk`**, **`plant`**: unchanged.
+
+## Data
+
+Only a removal: the `factory` and `focus` tables go. Foreman keeps the opened
+folder's path and nothing else of its own; the factory is the folder's, and
+the works are the harness's.
+
+## Pages
+
+`GET /screen` only, as before, now drawn only from an opened folder. No other
+page.
+
+## What is deleted
+
+- The first walk's journey `.code_my_spec/journeys/interview-2dc572d1.yml`,
+  its `tests/journeys/interview_2dc572d1.rs` and
+  `browser/tests/interview-2dc572d1.spec.ts`, and its slides: deleted, not
+  rewritten. The builder deletes the journey file and the tasks of that
+  journey; the tests are the tester's to delete, and the builder does not touch
+  `browser/` or `tests/`.
+- In the walk-2 tests, the parts that only set a line up through chat tools
+  (any `tell('add_line', ...)` and the like) are the tester's to change to
+  open a folder instead. Slides about a line made in chat go with them; every
+  slide about an opened folder and its work stays.
+- `tests/common/` givens that only build a line through chat tools go with the
+  tests that used them.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| no-line-in-chat | `mcp` lists no line tools; `store` and `book` keep no line; `pages` with no folder open |
+| folder-line-shown | `folder::open` reads `factory.json` again on each open; `view` and `pages` draw it |
+| desk-kept | `mcp` tools and `desk`, as walk 2 has them; the walk-2 tests stay green |
+
+## Findings
+
+None new. What walk 2 left open (the chat showing the page, the screen refresh,
+the marketing factory run by hand) is still open.
