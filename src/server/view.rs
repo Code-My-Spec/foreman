@@ -100,8 +100,11 @@ fn work(config: &Config, f: &Factory, t: &Traveler) -> WorkView {
         "done".to_string()
     } else if let Some(step) = f
         .waits(&t.key)
+        .or_else(|| f.step(&t.key))
         .filter(|s| matches!(actor(&s.actor), Actor::Human(_)))
     {
+        // A person's step is theirs from the moment it is next, even before the
+        // harness has set the work down to wait for them.
         match actor(&step.actor) {
             Actor::Human(Some(name)) => format!("waiting on {name}"),
             _ => "waiting on you".to_string(),

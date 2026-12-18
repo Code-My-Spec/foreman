@@ -235,9 +235,32 @@ pub async fn show_work(name: &str) -> Result<String> {
     .await
 }
 
+/// A person's step is theirs from the moment it is next, a moment before the
+/// harness sets the work down to wait for them: give it that moment.
+fn await_parked(o: &Open, name: &str) {
+    for _ in 0..50 {
+        let Ok(f) = loaded(o) else { return };
+        let coming = f.waits(name).is_none()
+            && f.step(name)
+                .is_some_and(|s| matches!(actor(&s.actor), Actor::Human(_)));
+        if !coming {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
 /// The owner's answer to the step a work waits at.
 pub async fn answer(name: &str, outcome: &str, note: &str) -> Result<String> {
     let (name, outcome, note) = (name.to_string(), outcome.to_string(), note.to_string());
+    let waited = name.clone();
+    blocking(move || {
+        with(|o| {
+            await_parked(o, &waited);
+            Ok(())
+        })
+    })
+    .await?;
     blocking(move || {
         with(|o| {
             let f = loaded(o)?;
