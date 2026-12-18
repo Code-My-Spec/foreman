@@ -52,7 +52,7 @@ async function noControls(page: Page) {
   expect(n, 'the screen offers no button, field or link').toBe(0);
 }
 
-test('interview-2dc572d1: stage 1', async () => {
+test('interview-2dc572d1: stage 1 describe-work', async () => {
   await openScreen(page);
   await say(page, 'add_line', { name: 'Content' });
   await say(page, 'add_worker', { name: 'Quill', person: false });
@@ -92,7 +92,7 @@ test('interview-2dc572d1: stage 1', async () => {
   await noControls(page);
 });
 
-test('interview-2dc572d1: stage 2', async () => {
+test('interview-2dc572d1: stage 2 agent-tools', async () => {
   await openScreen(page);
   await say(page, 'set_kit', {
     workflow: 'draft-flow',
@@ -110,7 +110,7 @@ test('interview-2dc572d1: stage 2', async () => {
   }
 });
 
-test('interview-2dc572d1: stage 3', async () => {
+test('interview-2dc572d1: stage 3 correct-line', async () => {
   await openScreen(page);
   await say(page, 'move_station', { line: 'Content', name: 'Publishing', position: 2 });
   await say(page, 'add_worker', { name: 'Ravi', person: true });
@@ -135,7 +135,7 @@ test('interview-2dc572d1: stage 3', async () => {
   await noControls(page);
 });
 
-test('interview-2dc572d1: stage 4', async () => {
+test('interview-2dc572d1: stage 4 send-back', async () => {
   await openScreen(page);
   await say(page, 'set_send_back', {
     kind: 'post',
@@ -152,7 +152,7 @@ test('interview-2dc572d1: stage 4', async () => {
   expect(c['Publishing']).not.toMatch(/sent back|goes back|back to/i);
 });
 
-test('interview-2dc572d1: stage 5', async () => {
+test('interview-2dc572d1: stage 5 many-lines', async () => {
   await openScreen(page);
   await say(page, 'add_worker', { name: 'Sorter', person: false });
   await say(page, 'add_line', { name: 'Support' });
@@ -175,7 +175,7 @@ test('interview-2dc572d1: stage 5', async () => {
   await noControls(page);
 });
 
-test('interview-2dc572d1: stage 6', async () => {
+test('interview-2dc572d1: stage 6 full-factory', async () => {
   await openScreen(page);
   for (const w of ['Scout', 'Writer', 'Designer', 'Analyst', 'Ops']) {
     await say(page, 'add_worker', { name: w, person: false });
