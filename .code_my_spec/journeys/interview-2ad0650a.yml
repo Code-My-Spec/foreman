@@ -14,7 +14,9 @@ stages:
       answers, and nothing else in the folder is rewritten; stopping Foreman
       leaves that factory running, still answering on its port, with its own
       workers; only when nothing answers on the port, or there is no port
-      file, does Foreman start a factory for the folder, as it does now.
+      file, does Foreman start a factory for the folder, as it does now;
+      Claude's reply to opening a running factory says it is using the factory
+      already running and that it started nothing.
   - id: started-factory-stops
     name: A factory Foreman started stops when Foreman stops
     done_when: >-
@@ -23,4 +25,6 @@ stages:
       work it started are gone, and none of them is left running on the
       machine; a test or a walk that opens a folder and ends leaves no
       harness program behind; a factory Foreman did not start is never
-      stopped by it; the screen has no new part, button, field or link.
+      stopped by it; opening a different folder stops the factory Foreman
+      started for the first one, and leaves one that was already running
+      alone; the screen has no new part, button, field or link.

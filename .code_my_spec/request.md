@@ -67,3 +67,9 @@ Two things found opening the real marketing factory by hand.
 2. Factories left running. When Foreman is stopped, the harness serve and harness work it started keep running. 324 of them are left on this machine from tests and walks (just walk-run kills only the app). Wanted: a factory Foreman started stops when Foreman stops, however Foreman is stopped, and a test or walk leaves no harness program behind.
 
 Nothing else changes. No new screen parts.
+
+### Answers, round 1
+
+- Is this what you want built? Yes, that is right.
+- When Foreman opens a running factory, should Claude say so in its reply? Yes, say it is using the factory already running.
+- If you open a different folder, should the factory Foreman started for the first one stop? Yes, stop it.
