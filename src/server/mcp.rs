@@ -1,37 +1,15 @@
 //! Claude's tools: `POST /mcp`, JSON-RPC as the Model Context Protocol has it.
-//! Every change to the line is made here, through `book`; the screen only
-//! looks.
+//! The chat's stand-in for a folder's `./desk`; the screen only looks.
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
     Extension, Json,
 };
-use factory::Operation;
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
 use tokio::sync::Mutex;
 
-use super::{book, desk, pages, store, Error, Result};
-
-/// The tools that change a line told in chat: an opened factory's line is its folder's.
-const LINE_TOOLS: &[&str] = &[
-    "add_line",
-    "remove_line",
-    "add_worker",
-    "add_station",
-    "remove_station",
-    "move_station",
-    "set_station_worker",
-    "add_workflow",
-    "add_step",
-    "remove_step",
-    "add_routing",
-    "set_send_back",
-    "set_step_send_back",
-    "set_hold",
-    "show_line",
-    "show_factory",
-];
+use super::{desk, pages, Error, Result};
 
 const SCREEN: &str = "ui://foreman/screen";
 
@@ -62,7 +40,7 @@ pub async fn handle(Extension(db): Extension<SqlitePool>, Json(req): Json<Value>
             "name": "The line",
             "mimeType": "text/html",
         }] })),
-        "resources/read" => read(&db, &params).await,
+        "resources/read" => read(&params).await,
         other => Err(json!({ "code": -32601, "message": format!("no method {other}") })),
     };
     let body = match answer {
@@ -72,11 +50,11 @@ pub async fn handle(Extension(db): Extension<SqlitePool>, Json(req): Json<Value>
     Json(body).into_response()
 }
 
-async fn read(db: &SqlitePool, params: &Value) -> std::result::Result<Value, Value> {
+async fn read(params: &Value) -> std::result::Result<Value, Value> {
     if params.get("uri").and_then(Value::as_str) != Some(SCREEN) {
         return Err(json!({ "code": -32002, "message": "there is no such resource" }));
     }
-    match pages::html(db).await {
+    match pages::html().await {
         Ok(text) => {
             Ok(json!({ "contents": [{ "uri": SCREEN, "mimeType": "text/html", "text": text }] }))
         }
@@ -120,53 +98,9 @@ impl Args<'_> {
             None => super::refuse(&format!("{key} is missing")),
         }
     }
-    fn flag(&self, key: &str) -> bool {
-        self.0.get(key).and_then(Value::as_bool).unwrap_or(false)
-    }
-    fn number(&self, key: &str) -> Option<usize> {
-        self.0
-            .get(key)
-            .and_then(Value::as_u64)
-            .and_then(|n| usize::try_from(n).ok())
-    }
-    fn version(&self) -> u32 {
-        self.number("version")
-            .and_then(|n| u32::try_from(n).ok())
-            .unwrap_or(1)
-    }
-    fn operations(&self) -> Vec<Operation> {
-        let text = |o: &Value, k: &str| o.get(k).and_then(Value::as_str).map(str::to_string);
-        self.0
-            .get("operations")
-            .and_then(Value::as_array)
-            .map(|ops| {
-                ops.iter()
-                    .map(|o| Operation {
-                        at: text(o, "at").unwrap_or_default(),
-                        run: text(o, "run"),
-                        on: o
-                            .get("on")
-                            .and_then(Value::as_object)
-                            .map(|m| {
-                                m.iter()
-                                    .filter_map(|(k, v)| {
-                                        v.as_str().map(|v| (k.clone(), v.to_string()))
-                                    })
-                                    .collect()
-                            })
-                            .unwrap_or_default(),
-                        ..Operation::default()
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
 }
 
 async fn run(db: &SqlitePool, tool: &str, a: &Args<'_>) -> Result<String> {
-    if desk::is_open() && LINE_TOOLS.contains(&tool) {
-        return super::refuse("this factory's line is its folder's: change it there");
-    }
     match tool {
         "open_folder" => desk::open_folder(db, &a.text("path")?).await,
         "order_work" => {
@@ -199,92 +133,6 @@ async fn run(db: &SqlitePool, tool: &str, a: &Args<'_>) -> Result<String> {
         }
         "retry" => desk::at_hold(&a.text("name")?, true, &a.maybe("why").unwrap_or_default()).await,
         "pass" => desk::at_hold(&a.text("name")?, false, "").await,
-        "add_line" => {
-            let name = a.text("name")?;
-            book::edit(db, |s| book::add_line(s, &name)).await
-        }
-        "remove_line" => {
-            let name = a.text("name")?;
-            book::edit(db, |s| book::remove_line(s, &name)).await
-        }
-        "add_worker" => {
-            let name = a.text("name")?;
-            let person = a.flag("person");
-            book::edit(db, |s| book::add_worker(s, &name, person)).await
-        }
-        "add_station" => {
-            let (line, name, worker) = (a.text("line")?, a.text("name")?, a.text("worker")?);
-            let position = a.number("position");
-            book::edit(db, |s| {
-                book::add_station(s, &line, &name, &worker, position)
-            })
-            .await
-        }
-        "remove_station" => {
-            let (line, name) = (a.text("line")?, a.text("name")?);
-            book::edit(db, |s| book::remove_station(s, &line, &name)).await
-        }
-        "move_station" => {
-            let (line, name) = (a.text("line")?, a.text("name")?);
-            let Some(position) = a.number("position") else {
-                return super::refuse("position is missing");
-            };
-            book::edit(db, |s| book::move_station(s, &line, &name, position)).await
-        }
-        "set_station_worker" => {
-            let (line, station, worker) = (a.text("line")?, a.text("station")?, a.text("worker")?);
-            book::edit(db, |s| {
-                book::set_station_worker(s, &line, &station, &worker)
-            })
-            .await
-        }
-        "add_workflow" => {
-            let name = a.text("name")?;
-            book::edit(db, |s| book::add_workflow(s, &name)).await
-        }
-        "add_step" => {
-            let (workflow, name, actor) = (a.text("workflow")?, a.text("name")?, a.text("actor")?);
-            let position = a.number("position");
-            book::edit(db, |s| {
-                book::add_step(s, &workflow, &name, &actor, position)
-            })
-            .await
-        }
-        "remove_step" => {
-            let (workflow, step) = (a.text("workflow")?, a.text("step")?);
-            book::edit(db, |s| book::remove_step(s, &workflow, &step)).await
-        }
-        "add_routing" => {
-            let kind = a.text("kind")?;
-            let (version, operations) = (a.version(), a.operations());
-            book::edit(db, |s| book::add_routing(s, &kind, version, operations)).await
-        }
-        "set_send_back" => {
-            let (kind, station) = (a.text("kind")?, a.text("station")?);
-            let (outcome, to) = (a.text("outcome")?, a.text("goes_to")?);
-            let version = a.version();
-            book::edit(db, |s| {
-                book::set_send_back(s, &kind, version, &station, &outcome, &to)
-            })
-            .await
-        }
-        "set_step_send_back" => {
-            let (workflow, step) = (a.text("workflow")?, a.text("step")?);
-            let (outcome, to) = (a.text("outcome")?, a.text("goes_to")?);
-            book::edit(db, |s| {
-                book::set_step_send_back(s, &workflow, &step, &outcome, &to)
-            })
-            .await
-        }
-        "set_hold" => {
-            let (worker, run) = (a.maybe("worker"), a.maybe("run"));
-            book::edit(db, |s| book::set_hold(s, worker, run)).await
-        }
-        "show_line" => {
-            let name = a.text("name")?;
-            book::edit(db, |s| book::focus_line(s, &name)).await
-        }
-        "show_factory" => Ok(book::describe(&store::load(db).await?)),
         other => super::refuse(&format!("there is no tool {other}")),
     }
 }
@@ -325,21 +173,5 @@ fn tools() -> Vec<Value> {
         tool("no", "The owner says no, with a reason, to the step a work waits at.", &[("name", "string"), ("why", "string")]),
         tool("retry", "Send a work stopped at the hold back where it was.", &[("name", "string"), ("why?", "string")]),
         tool("pass", "Send a work stopped at the hold on to the next station.", &[("name", "string")]),
-        tool("add_line", "Add a line: one kind of the owner's work. It becomes the one shown.", &[("name", "string")]),
-        tool("remove_line", "Remove a line.", &[("name", "string")]),
-        tool("add_worker", "Add a worker: a person or not.", &[("name", "string"), ("person?", "boolean")]),
-        tool("add_station", "Add a station to a line, done by a worker. Positions count from 1.", &[("line", "string"), ("name", "string"), ("worker", "string"), ("position?", "integer")]),
-        tool("remove_station", "Remove a station from a line.", &[("line", "string"), ("name", "string")]),
-        tool("move_station", "Move a station to a place in its line, counting from 1.", &[("line", "string"), ("name", "string"), ("position", "integer")]),
-        tool("set_station_worker", "Say who does a station.", &[("line", "string"), ("station", "string"), ("worker", "string")]),
-        tool("add_workflow", "Add a workflow: the steps done at a station.", &[("name", "string")]),
-        tool("add_step", "Add a step to a workflow. The actor is agent, script, or a person's name.", &[("workflow", "string"), ("name", "string"), ("actor", "string"), ("position?", "integer")]),
-        tool("remove_step", "Remove a step from a workflow.", &[("workflow", "string"), ("step", "string")]),
-        tool("add_routing", "Say which workflow runs at which station for one kind of work.", &[("kind", "string"), ("version", "integer"), ("operations", "operations")]),
-        tool("set_send_back", "Say that at a station an outcome sends work back to an earlier station.", &[("kind", "string"), ("version?", "integer"), ("station", "string"), ("outcome", "string"), ("goes_to", "string")]),
-        tool("set_step_send_back", "Say that at a step an outcome sends work back to an earlier step.", &[("workflow", "string"), ("step", "string"), ("outcome", "string"), ("goes_to", "string")]),
-        tool("set_hold", "Say who works the hold and by which workflow.", &[("worker?", "string"), ("run?", "string")]),
-        tool("show_line", "Show another line on the screen.", &[("name", "string")]),
-        tool("show_factory", "Read back, in words, what is there now.", &[]),
     ]
 }

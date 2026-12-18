@@ -8,8 +8,8 @@ use factory::{Evidence, Factory, State as WorkState, Traveler};
 use sqlx::SqlitePool;
 
 use super::{
-    book::{actor, Actor},
     folder::{self, Opened},
+    folder::{actor, Actor},
     plant::Plant,
     refuse, store, Error, Result,
 };
