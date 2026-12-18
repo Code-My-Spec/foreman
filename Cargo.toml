@@ -22,6 +22,8 @@ anyhow = { version = "1", optional = true }
 thiserror = { version = "2", optional = true }
 # The factory library, used as it is: a line is its model.
 factory = { git = "https://github.com/Code-My-Spec/factory", features = ["json"], optional = true }
+# Calls the harness of an opened factory folder (on a blocking thread).
+ureq = { version = "2", features = ["json"], optional = true }
 # The screen is one page drawn on the server.
 dioxus-ssr = { version = "=0.8.0-alpha.4", optional = true }
 
@@ -49,6 +51,7 @@ server = [
     "dep:thiserror",
     "dep:factory",
     "dep:dioxus-ssr",
+    "dep:ureq",
 ]
 
 # All of tests/ is one program, and it tests the server half.

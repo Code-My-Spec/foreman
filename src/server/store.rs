@@ -56,6 +56,24 @@ pub async fn load(db: &SqlitePool) -> Result<State> {
     Ok(State { config, kit, focus })
 }
 
+/// The factory folder opened, if one was.
+pub async fn load_folder(db: &SqlitePool) -> Result<Option<String>> {
+    Ok(sqlx::query("select path from folder where id = 1")
+        .fetch_optional(db)
+        .await?
+        .map(|row| row.get::<String, _>("path")))
+}
+
+pub async fn save_folder(db: &SqlitePool, path: &str) -> Result<()> {
+    sqlx::query(
+        "insert into folder (id, path) values (1, ?) on conflict(id) do update set path = excluded.path",
+    )
+    .bind(path)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 pub async fn save(db: &SqlitePool, state: &State) -> Result<()> {
     let mut tx = db.begin().await?;
     sqlx::query(

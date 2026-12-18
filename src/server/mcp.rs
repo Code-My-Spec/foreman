@@ -11,7 +11,29 @@ use serde_json::{json, Value};
 use sqlx::SqlitePool;
 use tokio::sync::Mutex;
 
-use super::{book, pages, store, Error, Result};
+use super::{book, desk, pages, store, Error, Result};
+
+/// The tools that change a line told in chat: an opened factory's line is its folder's.
+const LINE_TOOLS: &[&str] = &[
+    "add_line",
+    "remove_line",
+    "add_worker",
+    "add_station",
+    "remove_station",
+    "move_station",
+    "set_station_worker",
+    "add_workflow",
+    "add_step",
+    "remove_step",
+    "add_routing",
+    "set_send_back",
+    "set_step_send_back",
+    "set_hold",
+    "set_told",
+    "set_kit",
+    "show_line",
+    "show_factory",
+];
 
 const SCREEN: &str = "ui://foreman/screen";
 
@@ -156,7 +178,41 @@ impl Args<'_> {
 }
 
 async fn run(db: &SqlitePool, tool: &str, a: &Args<'_>) -> Result<String> {
+    if desk::is_open() && LINE_TOOLS.contains(&tool) {
+        return super::refuse("this factory's line is its folder's: change it there");
+    }
     match tool {
+        "open_folder" => desk::open_folder(db, &a.text("path")?).await,
+        "order_work" => {
+            let kind = a.maybe("kind").unwrap_or_default();
+            let name = a.maybe("name").unwrap_or_default();
+            desk::order(&kind, &name, &a.maybe("about").unwrap_or_default()).await
+        }
+        "waiting" => desk::waiting().await,
+        "show_work" => desk::show_work(&a.text("name")?).await,
+        "answer" => {
+            let name = a.text("name")?;
+            let outcome = a.maybe("outcome").unwrap_or_else(|| "done".to_string());
+            desk::answer(&name, &outcome, &a.maybe("note").unwrap_or_default()).await
+        }
+        "yes" => {
+            desk::answer(
+                &a.text("name")?,
+                "done",
+                &a.maybe("note").unwrap_or_default(),
+            )
+            .await
+        }
+        "no" => {
+            let name = a.text("name")?;
+            let why = a.maybe("why").unwrap_or_default();
+            if why.trim().is_empty() {
+                return super::refuse("say why: a no needs a reason");
+            }
+            desk::answer(&name, "rejected", &why).await
+        }
+        "retry" => desk::at_hold(&a.text("name")?, true, &a.maybe("why").unwrap_or_default()).await,
+        "pass" => desk::at_hold(&a.text("name")?, false, "").await,
         "add_line" => {
             let name = a.text("name")?;
             book::edit(db, |s| book::add_line(s, &name)).await
@@ -290,6 +346,15 @@ fn tool(name: &str, about: &str, fields: &[(&str, &str)]) -> Value {
 
 fn tools() -> Vec<Value> {
     vec![
+        tool("open_folder", "Open the folder a factory is in and run it as it is: its factory.json, and its own program that does each step.", &[("path", "string")]),
+        tool("order_work", "Order a piece of work: its kind, a short name and what it is about. It starts at the first station of its kind's route.", &[("kind", "string"), ("name", "string"), ("about?", "string")]),
+        tool("waiting", "What is waiting on the owner now, and what each wants.", &[]),
+        tool("show_work", "Everything that has happened to a piece of work.", &[("name", "string")]),
+        tool("answer", "The owner's answer to the step a work waits at: done, or the line's own word, with a note.", &[("name", "string"), ("outcome?", "string"), ("note?", "string")]),
+        tool("yes", "The owner says yes to the step a work waits at.", &[("name", "string"), ("note?", "string")]),
+        tool("no", "The owner says no, with a reason, to the step a work waits at.", &[("name", "string"), ("why", "string")]),
+        tool("retry", "Send a work stopped at the hold back where it was.", &[("name", "string"), ("why?", "string")]),
+        tool("pass", "Send a work stopped at the hold on to the next station.", &[("name", "string")]),
         tool("add_line", "Add a line: one kind of the owner's work. It becomes the one shown.", &[("name", "string")]),
         tool("remove_line", "Remove a line.", &[("name", "string")]),
         tool("add_worker", "Add a worker: a person or not.", &[("name", "string"), ("person?", "boolean")]),

@@ -10,8 +10,8 @@ use dioxus::prelude::*;
 use sqlx::SqlitePool;
 
 use super::{
-    store,
-    view::{self, HoldView, Screen, StationView},
+    desk, store,
+    view::{self, FactoryView, HoldView, Screen, StationView, StepView},
     Result,
 };
 
@@ -24,7 +24,11 @@ const STYLE: &str = "body { font-family: sans-serif; margin: 1.5rem; color: #222
 /// The page for what is kept now.
 pub async fn html(db: &SqlitePool) -> Result<String> {
     let state = store::load(db).await?;
-    Ok(render(&view::screen(&state)))
+    let mut screen = view::screen(&state);
+    if let Some(snap) = desk::snapshot().await {
+        screen.factory = Some(view::factory(&snap.opened, &snap.travelers));
+    }
+    Ok(render(&screen))
 }
 
 /// `GET /screen`.
@@ -63,6 +67,9 @@ fn Page(screen: Screen) -> Element {
             }
             body {
                 h1 { "Foreman" }
+                if let Some(factory) = &screen.factory {
+                    FactoryCard { factory: factory.clone() }
+                } else {
                 {match &screen.focus {
                     Some(line) => rsx! {
                         h2 { "Line: {line.name}" }
@@ -85,6 +92,95 @@ fn Page(screen: Screen) -> Element {
                     }
                 }
                 HoldCard { hold: screen.hold.clone() }
+                }
+            }
+        }
+    }
+}
+
+fn step_words(step: &StepView) -> String {
+    let who = match (&step.person, step.kind) {
+        (Some(name), _) => name.clone(),
+        (None, "human") => "a person".to_string(),
+        (None, kind) => kind.to_string(),
+    };
+    format!("{} ({who})", step.name)
+}
+
+#[component]
+fn FactoryCard(factory: FactoryView) -> Element {
+    rsx! {
+        h2 { "The factory" }
+        for (name, stations) in factory.lines.iter() {
+            section { class: "station",
+                h3 { "Line {name}" }
+                for (station, worker) in stations.iter() {
+                    p { "{station}: done by {worker.as_deref().unwrap_or(\"nobody\")}" }
+                }
+            }
+        }
+        section {
+            h3 { "Workers" }
+            for w in factory.workers.iter() {
+                p { "{w.name}" if w.human { " (a person)" } }
+            }
+        }
+        for (name, steps) in factory.workflows.iter() {
+            section { class: "station",
+                h3 { "Workflow {name}" }
+                for step in steps.iter() {
+                    div { class: "step",
+                        p { "{step_words(step)}" }
+                        if !step.told.is_empty() {
+                            p { class: "told", "{step.told}" }
+                        }
+                        if !step.skills.is_empty() {
+                            p { "Skills: {step.skills.join(\", \")}" }
+                        }
+                        if !step.mcp_servers.is_empty() {
+                            p { "MCP servers: {step.mcp_servers.join(\", \")}" }
+                        }
+                        if !step.plugins.is_empty() {
+                            p { "Plugins: {step.plugins.join(\", \")}" }
+                        }
+                        for (outcome, to) in step.goes_back.iter() {
+                            p { "{step.name} on {outcome} goes back to {to}" }
+                        }
+                    }
+                }
+            }
+        }
+        for kind in factory.kinds.iter() {
+            section { class: "station",
+                h3 { "Kind of work: {kind.kind}" }
+                for stop in kind.route.iter() {
+                    p { "{stop.at}: runs {stop.run.as_deref().unwrap_or(\"nothing\")}" }
+                    for (outcome, to) in stop.goes_back.iter() {
+                        p { "at {stop.at}, {outcome} goes back to {to}" }
+                    }
+                }
+            }
+        }
+        HoldCard { hold: factory.hold.clone() }
+        h2 { "Work" }
+        if factory.works.is_empty() {
+            p { "Nothing is on the line yet." }
+        }
+        for work in factory.works.iter() {
+            div { class: "station",
+                h3 { "{work.name} ({work.kind}) at {work.station}, {work.state}" }
+                if let Some(stopped) = &work.stopped {
+                    p { "{stopped}" }
+                }
+                for row in work.rows.iter() {
+                    p { "{row.station}: {row.step} ({row.who}) {row.verdict}: {row.note}" }
+                    if let Some(to) = &row.back_to {
+                        p { "sent back from {row.station} to {to}" }
+                    }
+                }
+                if !work.about.is_empty() {
+                    p { class: "told", "About: {work.about}" }
+                }
             }
         }
     }
