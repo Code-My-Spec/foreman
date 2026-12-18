@@ -1589,6 +1589,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "factory"
+version = "0.1.0"
+source = "git+https://github.com/Code-My-Spec/factory#8ae55398b6636016e42fa58174f99fe666560528"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1632,6 +1640,8 @@ dependencies = [
  "axum-test",
  "dioxus",
  "dioxus-html",
+ "dioxus-ssr",
+ "factory",
  "scraper",
  "serde",
  "serde_json",
