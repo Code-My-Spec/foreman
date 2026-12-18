@@ -1,97 +1,90 @@
-//! What the screen shows, as plain data made from what is kept. A send-back
-//! is listed only where the owner said one exists, and nothing here says a
-//! line was agreed.
-use factory::{Config, Factory, State as WorkState, Step, Traveler};
+//! What the screen shows, as plain data made from what is kept: a board of the
+//! opened factory folder. A send-back is listed only where the factory's own
+//! line says one exists, and nothing here says a line was agreed.
+use factory::{Config, Factory, State as WorkState, Traveler};
 
 use super::folder::{actor, Actor, Opened};
 
+/// How many done works the last column shows; the rest are counted.
+pub const SHOWN_DONE: usize = 5;
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Screen {
-    /// The opened factory folder, as its `factory.json` says it; none when no
-    /// folder is open.
+    /// The opened factory folder's board; none when no folder is open.
     pub factory: Option<FactoryView>,
 }
 
-/// A line's name, and its stations each with who does it.
-pub type LineStations = (String, Vec<(String, Option<String>)>);
-
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FactoryView {
-    /// Each line: its name, and its stations with who does each.
-    pub lines: Vec<LineStations>,
-    pub workers: Vec<WorkerView>,
-    pub workflows: Vec<(String, Vec<StepView>)>,
-    pub kinds: Vec<KindView>,
-    pub hold: HoldView,
-    pub works: Vec<WorkView>,
+    /// A line's name, over the columns of its stations.
+    pub bands: Vec<Band>,
+    /// One column for each station, in the order of the lines.
+    pub columns: Vec<Column>,
+    pub backs: Vec<Back>,
+    /// How many rows the send-backs need so none lies on another.
+    pub back_lanes: usize,
+    pub hold: Hold,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Band {
+    pub name: String,
+    pub from: usize,
+    pub span: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct KindView {
-    pub kind: String,
-    pub route: Vec<Stop>,
+pub struct Column {
+    pub station: String,
+    pub who: Option<String>,
+    pub steps: Vec<String>,
+    pub cards: Vec<Card>,
+    /// Done works not shown as a card.
+    pub more_done: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Stop {
-    pub at: String,
-    pub run: Option<String>,
-    /// (outcome, the station it goes back to)
-    pub goes_back: Vec<(String, String)>,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mood {
+    Queued,
+    Working,
+    Waiting,
+    Done,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct WorkView {
+#[derive(Clone, Debug, PartialEq)]
+pub struct Card {
     pub name: String,
     pub kind: String,
-    pub station: String,
-    pub state: String,
-    pub about: String,
-    /// Set at the hold: the step and how it ended.
-    pub stopped: Option<String>,
-    pub rows: Vec<Row>,
+    pub mood: Mood,
+    /// The state in a word: `working`, `waiting on maya`, `done`.
+    pub words: String,
 }
 
-/// One step a work went through.
+/// Work may be sent back from the station `from` to the earlier `to`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Back {
+    pub from: usize,
+    pub to: usize,
+    pub word: String,
+    pub lane: usize,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Row {
-    pub station: String,
-    pub step: String,
-    pub who: String,
-    pub verdict: String,
-    pub note: String,
-    /// Where the line sent the work back to, for this ending.
-    pub back_to: Option<String>,
+pub struct Hold {
+    pub who: Option<String>,
+    pub stopped: Vec<Stopped>,
 }
 
-fn step_of<'a>(config: &'a Config, t: &Traveler, station: &str, name: &str) -> Option<&'a Step> {
-    let run = if station == "hold" {
-        config.hold.run.as_deref()
-    } else {
-        config
-            .routing(&t.kind, t.version)?
-            .operations
-            .iter()
-            .find(|o| o.at == station)?
-            .run
-            .as_deref()
-    };
-    config.workflow(run?)?.steps.iter().find(|s| s.name == name)
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stopped {
+    pub name: String,
+    pub kind: String,
+    pub why: String,
 }
 
-fn who_is(step: Option<&Step>) -> String {
-    match step.map(|s| actor(&s.actor)) {
-        Some(Actor::Agent) => "agent".into(),
-        Some(Actor::Script) => "script".into(),
-        Some(Actor::Human(Some(name))) => name,
-        Some(Actor::Human(None)) => "a person".into(),
-        None => "the factory".into(),
-    }
-}
-
-fn work(config: &Config, f: &Factory, t: &Traveler) -> WorkView {
-    let state = if t.state == WorkState::Finished {
-        "done".to_string()
+fn card_of(f: &Factory, t: &Traveler) -> Card {
+    let (mood, words) = if t.state == WorkState::Finished {
+        (Mood::Done, "done".to_string())
     } else if let Some(step) = f
         .waits(&t.key)
         .or_else(|| f.step(&t.key))
@@ -100,166 +93,182 @@ fn work(config: &Config, f: &Factory, t: &Traveler) -> WorkView {
         // A person's step is theirs from the moment it is next, even before the
         // harness has set the work down to wait for them.
         match actor(&step.actor) {
-            Actor::Human(Some(name)) => format!("waiting on {name}"),
-            _ => "waiting on you".to_string(),
+            Actor::Human(Some(name)) => (Mood::Waiting, format!("waiting on {name}")),
+            _ => (Mood::Waiting, "waiting on you".to_string()),
         }
-    } else if let Some(step) = f.step(&t.key) {
-        format!("working on {}", step.name)
+    } else if f.step(&t.key).is_some() {
+        (Mood::Working, "working".to_string())
     } else {
-        "queued".to_string()
+        (Mood::Queued, "queued".to_string())
     };
-    let mut rows = vec![];
-    for e in t.evidence.iter().filter(|e| e.name != "arrived") {
-        let step = step_of(config, t, &e.station, &e.name);
-        let back_to = config
-            .routing(&t.kind, t.version)
-            .and_then(|r| r.operations.iter().find(|o| o.at == e.station))
-            .and_then(|o| o.on.get(&e.verdict))
-            .or_else(|| step.and_then(|s| s.on.get(&e.verdict)))
-            .cloned();
-        rows.push(Row {
-            station: e.station.clone(),
-            step: e.name.clone(),
-            who: who_is(step),
-            verdict: e.verdict.clone(),
-            note: e.note.clone(),
-            back_to,
-        });
-    }
-    let stopped = (t.station == "hold" && t.state != WorkState::Finished).then(|| {
-        rows.iter()
-            .rev()
-            .find(|r| r.station != "hold")
-            .map(|r| {
-                format!(
-                    "stopped at the hold: {} ended {}: {}",
-                    r.step, r.verdict, r.note
-                )
-            })
-            .unwrap_or_else(|| "stopped at the hold".to_string())
-    });
-    WorkView {
+    Card {
         name: t.key.clone(),
         kind: t.kind.clone(),
-        station: t.station.clone(),
-        state,
-        about: t.note.clone().unwrap_or_default(),
-        stopped,
-        rows,
+        mood,
+        words,
     }
 }
 
-/// An opened factory folder and the work on its line, as the screen shows it.
-pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
-    let config = &opened.config;
-    let lines = config
-        .lines
+/// Where the last step the work went through, outside the hold, ended it.
+fn why_stopped(t: &Traveler) -> String {
+    t.evidence
         .iter()
-        .map(|l| {
-            (
-                l.name.clone(),
-                l.stations
-                    .iter()
-                    .map(|s| (s.name.clone(), s.worker.clone()))
-                    .collect(),
-            )
-        })
-        .collect();
-    let workers = config
-        .workers
+        .rev()
+        .find(|e| e.name != "arrived" && e.station != "hold")
+        .map_or_else(
+            || "stopped".to_string(),
+            |e| format!("{} {}: {}", e.name, e.verdict, e.note),
+        )
+}
+
+/// The last station of the route a kind of work takes.
+fn last_station(config: &Config, t: &Traveler) -> Option<String> {
+    config
+        .routing(&t.kind, t.version)
+        .or_else(|| config.latest(&t.kind))
+        .and_then(|r| r.operations.last())
+        .map(|o| o.at.clone())
+}
+
+fn steps_at(config: &Config, station: &str) -> Vec<String> {
+    config
+        .routings
         .iter()
-        .map(|w| WorkerView {
-            name: w.name.clone(),
-            human: w.person,
-        })
-        .collect();
-    let workflows = config
-        .workflows
-        .iter()
-        .map(|w| {
-            let steps = w
-                .steps
-                .iter()
-                .map(|step| {
-                    let (kind, person) = match actor(&step.actor) {
-                        Actor::Agent => ("agent", None),
-                        Actor::Script => ("script", None),
-                        Actor::Human(name) => ("human", name),
-                    };
-                    StepView {
-                        name: step.name.clone(),
-                        kind,
-                        person,
-                        goes_back: step
-                            .on
-                            .iter()
-                            .map(|(o, to)| (o.clone(), to.clone()))
-                            .collect(),
-                    }
-                })
-                .collect();
-            (w.name.clone(), steps)
-        })
-        .collect();
-    let mut kinds: Vec<KindView> = vec![];
-    for r in &config.routings {
-        if kinds.iter().any(|k| k.kind == r.kind) {
-            continue;
+        .flat_map(|r| r.operations.iter())
+        .find(|o| o.at == station && o.run.is_some())
+        .and_then(|o| o.run.as_deref())
+        .and_then(|run| config.workflow(run))
+        .map(|w| w.steps.iter().map(|s| s.name.clone()).collect())
+        .unwrap_or_default()
+}
+
+fn columns_of(config: &Config) -> (Vec<Band>, Vec<Column>) {
+    let mut bands = vec![];
+    let mut columns: Vec<Column> = vec![];
+    for line in &config.lines {
+        bands.push(Band {
+            name: line.name.clone(),
+            from: columns.len(),
+            span: line.stations.len(),
+        });
+        for s in &line.stations {
+            columns.push(Column {
+                station: s.name.clone(),
+                who: s.worker.clone(),
+                steps: steps_at(config, &s.name),
+                ..Column::default()
+            });
         }
-        let Some(latest) = config.latest(&r.kind) else {
+    }
+    (bands, columns)
+}
+
+/// Each send-back the factory's routes say, once, to an earlier station.
+fn backs_of(config: &Config, columns: &[Column]) -> (Vec<Back>, usize) {
+    let index = |name: &str| columns.iter().position(|c| c.station == name);
+    let mut seen: Vec<(usize, usize, String)> = vec![];
+    let mut kinds: Vec<&str> = vec![];
+    for r in &config.routings {
+        if !kinds.contains(&r.kind.as_str()) {
+            kinds.push(&r.kind);
+        }
+    }
+    for kind in kinds {
+        let Some(route) = config.latest(kind) else {
             continue;
         };
-        kinds.push(KindView {
-            kind: r.kind.clone(),
-            route: latest
-                .operations
-                .iter()
-                .map(|o| Stop {
-                    at: o.at.clone(),
-                    run: o.run.clone(),
-                    goes_back: o.on.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-                })
-                .collect(),
+        for o in &route.operations {
+            let Some(from) = index(&o.at) else { continue };
+            let mut ons: Vec<(&String, &String)> = o.on.iter().collect();
+            ons.sort();
+            for (outcome, to) in ons {
+                let Some(to) = index(to) else { continue };
+                if to < from && !seen.iter().any(|s| *s == (from, to, outcome.clone())) {
+                    seen.push((from, to, outcome.clone()));
+                }
+            }
+        }
+    }
+    // Shortest first; each takes the first lane that has nothing over its columns.
+    seen.sort_by_key(|(from, to, _)| (from - to, *to));
+    let mut backs: Vec<Back> = vec![];
+    for (from, to, word) in seen {
+        let mut lane = 0;
+        while backs
+            .iter()
+            .any(|b| b.lane == lane && b.to <= from && to <= b.from)
+        {
+            lane += 1;
+        }
+        backs.push(Back {
+            from,
+            to,
+            word,
+            lane,
         });
     }
+    let lanes = backs.iter().map(|b| b.lane + 1).max().unwrap_or(0);
+    (backs, lanes)
+}
+
+/// Waiting on a person first, then the rest, the oldest first; of the done
+/// ones only the latest `SHOWN_DONE` are cards, and the rest are counted.
+fn order_cards(column: &mut Column) {
+    column.cards.sort_by_key(|c| c.mood != Mood::Waiting);
+    let done = column.cards.iter().filter(|c| c.mood == Mood::Done).count();
+    let mut hide = done.saturating_sub(SHOWN_DONE);
+    column.more_done = hide;
+    column.cards.retain(|c| {
+        if c.mood == Mood::Done && hide > 0 {
+            hide -= 1;
+            false
+        } else {
+            true
+        }
+    });
+}
+
+/// An opened factory folder and the work on its line, as the board shows it.
+pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
+    let config = &opened.config;
+    let (bands, mut columns) = columns_of(config);
+    let (backs, back_lanes) = backs_of(config, &columns);
+    let mut hold = Hold {
+        who: config.hold.worker.clone(),
+        stopped: vec![],
+    };
     let mut ordered: Vec<&Traveler> = travelers.iter().collect();
     ordered.sort_by_key(|t| t.position);
-    let works = match Factory::load(config.clone(), travelers.to_vec()) {
-        Ok(f) => ordered.iter().map(|t| work(config, &f, t)).collect(),
-        Err(_) => vec![],
-    };
-    FactoryView {
-        lines,
-        workers,
-        workflows,
-        kinds,
-        hold: HoldView {
-            worker: config.hold.worker.clone(),
-            run: config.hold.run.clone(),
-        },
-        works,
+    if let Ok(f) = Factory::load(config.clone(), travelers.to_vec()) {
+        for t in ordered {
+            let finished = t.state == WorkState::Finished;
+            if t.station == "hold" && !finished {
+                hold.stopped.push(Stopped {
+                    name: t.key.clone(),
+                    kind: t.kind.clone(),
+                    why: why_stopped(t),
+                });
+                continue;
+            }
+            let at = if finished {
+                last_station(config, t).unwrap_or_else(|| t.station.clone())
+            } else {
+                t.station.clone()
+            };
+            let at = columns.iter().position(|c| c.station == at).unwrap_or(0);
+            if let Some(column) = columns.get_mut(at) {
+                column.cards.push(card_of(&f, t));
+            }
+        }
     }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct WorkerView {
-    pub name: String,
-    pub human: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct StepView {
-    pub name: String,
-    /// `agent`, `script` or `human`.
-    pub kind: &'static str,
-    /// The human's name, where one was given.
-    pub person: Option<String>,
-    /// (outcome, the step it goes back to)
-    pub goes_back: Vec<(String, String)>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct HoldView {
-    pub worker: Option<String>,
-    pub run: Option<String>,
+    for column in &mut columns {
+        order_cards(column);
+    }
+    FactoryView {
+        bands,
+        columns,
+        backs,
+        back_lanes,
+        hold,
+    }
 }

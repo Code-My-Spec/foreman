@@ -39,3 +39,18 @@ Journey: `interview-2ad0650a`, 2 stages, 6 tasks. The tests are in `browser/test
 - [X] T306 [interview-2ad0650a] Run the tests, nextest, fmt and clippy; check that no `harness` program is left from a walk; opening a different folder stops the factory Foreman started for the first and leaves an attached one alone (stages 1 running-factory-kept, 2 started-factory-stops)
 
 Passing the two stage tests is the work.
+
+## interview-360a9229
+
+Journey: `interview-360a9229`, 5 stages, 8 tasks. The tests are in `browser/tests/interview-360a9229.spec.ts` and `tests/journeys/interview_360a9229.rs`. Numbering carries on at T401. Nothing new is kept; only `view` and `pages` change. The tests find a card, rail or column by its words and where it sits, and read colour, contrast, size and sideways scroll from the page, so the build must really look right.
+
+- [X] T401 [interview-360a9229] `view`: `Board` with `lines` (name, first column, span), `columns` (station, who, step names, cards, `more_done`) built from the opened folder's config; a work at a station no line names goes in the first column (`src/server/view.rs`) (stage 1 rail-and-columns)
+- [X] T402 [interview-360a9229] `view`: `Card` (name, kind, mood, words, who) using the existing "a person's step is theirs" rule; `order_cards`: waiting first, then the rest, oldest first; done works go to the last station's column, the latest five shown and `more_done` counts the rest (`src/server/view.rs`) (stage 2 work-cards)
+- [X] T403 [interview-360a9229] `view`: send-backs from each kind's route `on`, only where the factory says so, the same one from several kinds once, each given a lane so overlapping ones do not pile; `back_lanes` (`src/server/view.rs`) (stage 3 send-backs-on-rail)
+- [X] T404 [interview-360a9229] `view`: `HoldBoard` with who and a card for each stopped work with why it is stopped; works at the hold are in no column (`src/server/view.rs`) (stage 4 hold-and-crowd)
+- [X] T405 [interview-360a9229] `pages`: the rail: bands with line names, an inline svg of dots joined by a line, one for each station, and arcs with their word at their lane's height; no script, link, form, button or field; the empty words kept (`src/server/pages.rs`) (stages 1 rail-and-columns, 3 send-backs-on-rail)
+- [X] T406 [interview-360a9229] `pages`: columns (station, who, lighter steps) and cards (name, kind, state in a colour and a word; waiting stands out most, readable contrast; wrapped text, never clipped), and the hold panel below, wrapping, no sideways scroll at laptop width (`src/server/pages.rs`) (stages 1, 2 work-cards, 4 hold-and-crowd)
+- [X] T407 [interview-360a9229] `pages`: meta refresh every 3 seconds, `color-scheme: light dark` with colour tokens for both, few words; drop the old text list sections (`src/server/pages.rs`) (stage 5 board-stays-current)
+- [X] T408 [interview-360a9229] Run the tests, nextest, fmt and clippy; try the board by hand at 1024 and 1280 px, light and dark, eight at one station; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–5)
+
+Passing the five stage tests is the work.

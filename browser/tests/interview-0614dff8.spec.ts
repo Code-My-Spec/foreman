@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { slide } from '../world';
+import { cardNow } from './board';
 
 let page: Page;
 test.beforeAll(async ({ browser }) => {
@@ -227,14 +228,9 @@ const WORKS = [
 const STATIONS = ['drafting', 'reviewing', 'publishing', 'published', 'triaging', 'resolved', 'hold'];
 const SENT_BACK = /sent back|goes back|back to|send-back/;
 
-// The words of one work's part of the screen: from its name to the next work's.
-function cardOf(text: string, name: string): string {
-  const start = text.indexOf(name);
-  if (start < 0) return '';
-  const ends = WORKS.filter((w) => w !== name)
-    .map((w) => text.indexOf(w, start + name.length))
-    .filter((i) => i > start);
-  return text.slice(start, ends.length ? Math.min(...ends) : text.length);
+// The words of one work's card on the board, with the station of its column right after its name.
+async function cardOf(name: string): Promise<string> {
+  return await cardNow(page, name, STATIONS);
 }
 // The station a work is at: the first station named after its name.
 function where(card: string, name: string): string {
@@ -264,7 +260,8 @@ async function until(name: string, ok: (card: string) => boolean, why: string): 
   await expect
     .poll(
       async () => {
-        last = cardOf(await screen(), name);
+        await screen();
+        last = await cardOf(name);
         return last !== '' && ok(last);
       },
       { message: `${name}: ${why}`, timeout: 30_000, intervals: [300, 500, 1000] },
@@ -306,17 +303,11 @@ test('interview-0614dff8: stage 1 open-folder', async () => {
     expect(text, `station ${n}`).toContain(n);
   }
   for (const n of ['writer', 'checker', 'shipper', 'sorter', 'manager']) expect(text, `worker ${n}`).toContain(n);
-  for (const n of ['write', 'lint', 'read', 'push', 'confirm', 'sort', 'fix']) expect(text, `step ${n}`).toContain(n);
-  expect(text).toMatch(/agent/);
-  expect(text).toMatch(/script/);
-  expect(text).toContain('maya');
-  // Where each send-back goes.
-  expect(near(text, /failed/, 'write', 150), 'lint failed goes back to write').toBe(true);
-  expect(text).toMatch(/rejected[\s\S]{0,80}drafting|drafting[\s\S]{0,80}rejected/);
-  expect(text).toMatch(/failed[\s\S]{0,80}reviewing|reviewing[\s\S]{0,80}failed/);
-  // Each kind of work with its route.
-  expect(text).toContain('post');
-  expect(text).toContain('ticket');
+  // The steps inside a station are shown.
+  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(text, `step ${n}`).toContain(n);
+  // The rail shows where the line sends work back, once each.
+  expect(text.match(/rejected/g)?.length, 'the rail shows rejected').toBe(1);
+  expect(text.match(/failed/g)?.length, 'the rail shows failed once: publishing back to reviewing').toBe(1);
   // The hold.
   expect(text).toMatch(/hold/);
   expect(text).toContain('manager');
@@ -365,9 +356,9 @@ test('interview-0614dff8: stage 2 give-work', async () => {
     // The screen lists every one with its station and whether it waits on the owner.
     const wren = await until('wren', atStation('wren', 'reviewing'), 'it reached reviewing');
     expect(wren).toMatch(/waiting on/);
-    const text = await screen();
+    await screen();
     for (const w of ['rose', 'sage', 'teal', 'mica']) {
-      expect(cardOf(text, w), `${w} does not wait on the owner`).not.toMatch(/waiting on/);
+      expect(await cardOf(w), `${w} does not wait on the owner`).not.toMatch(/waiting on/);
     }
     await noControls();
   } finally {
@@ -393,21 +384,20 @@ test('interview-0614dff8: stage 3 steps-done', async () => {
     const yes = await tell('yes', { name: 'ember' });
     expect(yes.refused).toBe(true);
     await until('ember', atStation('ember', 'drafting'), 'the work is unmoved');
-    expect(cardOf(await screen(), 'ember')).not.toContain('i did it');
+    await screen();
+    expect(await cardOf('ember')).not.toContain('i did it');
   } finally {
     release('ember', 'write');
   }
 
   // The folder's own step program did the steps: the work is at the next station, each step shown.
-  const card = await until(
-    'ember',
-    (c) => where(c, 'ember') === 'reviewing' && c.includes('wrote the draft') && c.includes('lint passed'),
-    'the work moved by itself to the next station, with its steps shown',
-  );
-  expect(card).toMatch(/write/);
-  expect(card).toMatch(/agent/);
-  expect(card).toMatch(/script/);
-  expect(card).toMatch(/done/);
+  await until('ember', (c) => where(c, 'ember') === 'reviewing', 'the work moved by itself to the next station');
+  // Each step it went through, and how it ended, is in what Claude is told of the work.
+  const told = (await say('show_work', { name: 'ember' })).toLowerCase();
+  expect(told).toContain('wrote the draft');
+  expect(told).toContain('lint passed');
+  expect(told).toMatch(/write/);
+  expect(told).toMatch(/done/);
   expect(ran('ember', 'write')).toBe(1);
 
   await noControls();
@@ -443,20 +433,21 @@ test('interview-0614dff8: stage 4 owner-step', async () => {
   await say('answer', { name: 'harbor', outcome: 'done', note: 'looks right to me' });
   const yesCard = await until(
     'harbor',
-    (c) => atStation('harbor', 'published')(c) && c.includes('looks right to me'),
-    'the answer is shown and the work moved on',
+    (c) => atStation('harbor', 'published')(c) && /done/.test(c),
+    'the work is done and moved on',
   );
-  expect(yesCard).toContain('maya');
+  expect(yesCard).toMatch(/done/);
+  const answered = (await say('show_work', { name: 'harbor' })).toLowerCase();
+  expect(answered, 'the answer is kept with the step').toContain('looks right to me');
+  expect(answered).toContain('read');
 
   // No, with a reason: the work goes back where the line says.
   await until('ivory', (c) => atStation('ivory', 'reviewing')(c) && waitsOnMaya(c), 'ivory waits on maya');
   await say('no', { name: 'ivory', why: 'tone is flat' });
-  const noCard = await until(
-    'ivory',
-    (c) => atStation('ivory', 'drafting')(c) && c.includes('tone is flat'),
-    'the answer is shown and the work is back at drafting',
+  await until('ivory', (c) => atStation('ivory', 'drafting')(c), 'the work is back at drafting');
+  expect((await say('show_work', { name: 'ivory' })).toLowerCase(), 'the answer is kept with the step').toContain(
+    'tone is flat',
   );
-  expect(noCard).toContain('maya');
   release('ivory', 'write', 1);
   await noControls();
 });
@@ -480,20 +471,24 @@ test('interview-0614dff8: stage 5 send-back-run', async () => {
   // A step ends in an outcome the line sends back: the work is back where the line says.
   await until('jade', (c) => atStation('jade', 'reviewing')(c) && waitsOnMaya(c), 'jade waits');
   await say('yes', { name: 'jade' });
-  const back = await until(
+  await expect
+    .poll(async () => (await say('show_work', { name: 'jade' })).toLowerCase(), {
+      message: "jade's push failed",
+      timeout: 30_000,
+      intervals: [300, 500, 1000],
+    })
+    .toContain('link check failed');
+  await until(
     'jade',
-    (c) => c.includes('link check failed') && waitsOnMaya(c) && atStation('jade', 'reviewing')(c),
+    (c) => waitsOnMaya(c) && atStation('jade', 'reviewing')(c),
     'jade is back at reviewing, waiting on maya again',
   );
-  expect(back, 'what was done is still shown').toMatch(/write/);
-  expect(back).toMatch(/lint/);
-  expect(back).toMatch(/read/);
-  expect(back).toMatch(SENT_BACK);
-  expect(near(back, SENT_BACK, 'publishing'), 'the send-back is shown on the station it came from').toBe(true);
+  const kept = (await say('show_work', { name: 'jade' })).toLowerCase();
+  for (const s of ['write', 'lint', 'read', 'push']) expect(kept, `what was done is still kept: ${s}`).toContain(s);
   // And the work goes forward again from there.
   await say('yes', { name: 'jade' });
-  const forward = await until('jade', (c) => atStation('jade', 'published')(c) && c.includes('pushed'), 'jade went on');
-  expect(forward).toContain('link check failed');
+  await until('jade', (c) => atStation('jade', 'published')(c) && /done/.test(c), 'jade went on');
+  expect((await say('show_work', { name: 'jade' })).toLowerCase()).toContain('link check failed');
 
   // A step ends in a way the line has no send-back for: the work stops at the hold.
   for (const w of ['kiln', 'lilac']) {
@@ -533,14 +528,21 @@ test('interview-0614dff8: stage 6 work-done', async () => {
 
   const done = await until(
     'opal',
-    (c) => atStation('opal', 'published')(c) && c.includes('opal live'),
+    (c) => atStation('opal', 'published')(c) && /done/.test(c),
     'opal is done at the last station',
   );
   expect(done).toMatch(/done/);
-  for (const s of ['write', 'lint', 'read', 'push', 'confirm']) expect(done, `step ${s} is shown`).toContain(s);
-  for (const who of ['agent', 'script', 'maya']) expect(done, `who did it: ${who}`).toContain(who);
+  await expect
+    .poll(async () => (await say('show_work', { name: 'opal' })).toLowerCase(), {
+      message: 'what was done is kept',
+      timeout: 30_000,
+      intervals: [300, 500, 1000],
+    })
+    .toContain('opal live');
+  const told = (await say('show_work', { name: 'opal' })).toLowerCase();
+  for (const s of ['write', 'lint', 'read', 'push', 'confirm']) expect(told, `step ${s} is kept`).toContain(s);
   for (const note of ['wrote opal', 'opal lint ok', 'ship it', 'opal pushed', 'opal live']) {
-    expect(done, `its note: ${note}`).toContain(note);
+    expect(told, `its note: ${note}`).toContain(note);
   }
   expect(done, 'no step is left to do').not.toMatch(/waiting|working/);
   await noControls();
