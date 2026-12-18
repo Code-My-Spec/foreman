@@ -3,6 +3,7 @@
 //! ("interview-2dc572d1: stage N <id>").
 use crate::common;
 
+// journey: "interview-2dc572d1"
 const JOURNEY: &str = "interview-2dc572d1";
 
 // stage: "describe-work"
