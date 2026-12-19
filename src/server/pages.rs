@@ -81,8 +81,13 @@ p { margin: 0.25rem 0; } \
   padding: 0.1rem 0.5rem 0.1rem 0.7rem; line-height: 1.2; white-space: nowrap; overflow: hidden; } \
 .card.compact::before { width: 3px; } \
 .card.waiting.compact { box-shadow: none; } \
-.card.compact .c-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; } \
+.card.compact { justify-content: flex-start; } \
+.card.compact .c-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } \
 .card.compact .c-state, .card.waiting.compact .c-state { margin-top: 0; font-size: 11px; flex: none; } \
+.shared { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0 0.25rem; color: var(--muted); } \
+.shared.working { color: var(--working-ink); } \
+.shared.waiting { color: var(--waiting-ink); } \
+.shared.done { color: var(--done-ink); } \
 .more { font-size: 11px; color: var(--muted); padding: 0 0.25rem; } \
 .hold { margin-top: 1rem; padding: 0.6rem 0.75rem 0.75rem; border: 1px dashed var(--hold); border-radius: 8px; } \
 .hold-head { display: flex; gap: 0.75rem; align-items: baseline; margin-bottom: 0.5rem; } \
@@ -253,8 +258,17 @@ fn Board(factory: FactoryView) -> Element {
                         class: if column.compact { "col compact" } else { "col" },
                         "data-id": "col:{i}",
                         style: "grid-column: {i + 1}; grid-row: {card_row}",
+                        if let Some(shared) = &column.shared {
+                            div { class: "shared {mood_class(shared.mood)}", "data-id": "shared:{i}",
+                                if shared.all {
+                                    "all {shared.words}"
+                                } else {
+                                    "{shared.count} {shared.words}"
+                                }
+                            }
+                        }
                         for card in column.cards.iter() {
-                            CardView { card: card.clone(), compact: column.compact }
+                            CardView { card: card.clone(), compact: column.compact, show_state: view::says_state(column, card) }
                         }
                         if column.more_done > 0 {
                             div { class: "more", "data-id": "more", "{column.more_done} more done" }
@@ -292,16 +306,18 @@ fn Rail(index: usize, column: Column, first: bool, last: bool) -> Element {
 }
 
 #[component]
-fn CardView(card: Card, compact: bool) -> Element {
+fn CardView(card: Card, compact: bool, show_state: bool) -> Element {
     let class = format!("card {}", mood_class(card.mood));
     if compact {
         let class = format!("{class} compact");
         return rsx! {
-            div { class: "{class}",
+            div { class: "{class}", "data-id": "card:{card.name}", title: "{card.name}",
                 span { class: "c-name", "{card.name}" }
                 " "
-                span { class: "c-state", "{card.words}" }
-                " "
+                if show_state {
+                    span { class: "c-state", "{card.words}" }
+                    " "
+                }
             }
         };
     }

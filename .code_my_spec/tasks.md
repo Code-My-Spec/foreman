@@ -89,3 +89,15 @@ Journey: `interview-ae1e1f73`, 3 stages, 5 tasks. The tests are in `browser/test
 - [ ] T705 [interview-ae1e1f73] Run the tests, nextest, fmt and clippy; check the page has no button, field, form or link and that its script only reads; try the board by hand: left open, a work moving, the server stopped and started, an opened station kept, and whether the chat's frame runs the script; at 1024 and 1280 px, light and dark; restore `assets/tailwind.css`; write Findings in plan.md (stages 1 never-reloads, 2 changes-in-place, 3 out-of-touch)
 
 Passing the three stage tests is the work.
+
+## interview-6aa71f6c
+
+Journey: `interview-6aa71f6c`, 3 stages, 5 tasks. The tests are in `browser/tests/interview-6aa71f6c.spec.ts` and `tests/journeys/interview_6aa71f6c.rs`. Numbering carries on at T801. Only `view` and `pages` change; nothing new is kept. The name of each work is what the tests read, so the compact line must give the name the room, and a shared state must be said once above the station.
+
+- [X] T801 [interview-6aa71f6c] `view`: `Shared { words, count, all }` and `Column.shared`, set in `factory` after `order_cards` for a compact column only (the commonest `Card.words`, a tie to the one that comes first; `all` when every card says it), `None` otherwise; and `says_state(column, card)`, true only when the card's words differ from the shared words (`src/server/view.rs`) (stage 2 state-shared)
+- [X] T802 [interview-6aa71f6c] `pages` `ColumnView`: above a compact column's cards one small `.shared` line with `data-id="shared:{i}"` saying "all <words>" or "<n> <words>", in the colour of that state; none for a column that is not compact; no script, link, form, button or field (`src/server/pages.rs`) (stage 2 state-shared)
+- [X] T803 [interview-6aa71f6c] `pages` `CardView`: the compact line gives the name the room (`flex: 1 1 auto; min-width: 0`), shows the state only when `says_state`, and cuts the name with three dots only when it does not fit; person-waiting lines keep their place and colour; the one-line height is unchanged so sixteen lines still take about the room of five full cards (`src/server/pages.rs`) (stage 1 names-readable)
+- [X] T804 [interview-6aa71f6c] `pages` `CardView`: each compact line gets `data-id="card:{name}"` (it has none) and `title="{name}"` so hovering shows the full name; the full-size card is unchanged (`src/server/pages.rs`) (stage 3 name-on-hover)
+- [ ] T805 [interview-6aa71f6c] Run the tests, nextest, fmt and clippy; try the board by hand with sixteen works waiting on one person at one station of eight, at 1024 and 1280 px, light and dark, and a mix (nine waiting, seven working); check the hover shows the full name; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–3)
+
+Passing the three stage tests is the work. The tester moves older tests that read the state words on every compact line (interview-5f53a4f7 crowded-compact).

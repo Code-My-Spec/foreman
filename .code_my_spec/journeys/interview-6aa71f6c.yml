@@ -1,0 +1,32 @@
+title: A crowded station's work names can be read
+slug: interview-6aa71f6c
+priority: P1
+after: []
+stages:
+  - id: names-readable
+    name: Every work in a crowded station shows a name that can be read
+    done_when: >-
+      In a station that is crowded, where its cards are one line each, every
+      card shows the work's whole name, not cut to its first letter; with
+      sixteen works waiting at one station on a screen 1280 wide that has
+      eight stations, every one of the sixteen names can be read and told
+      apart from the others; a name is cut with three dots at its end only
+      when it really does not fit on the line; the board still has no button,
+      field, link or script that changes anything.
+  - id: state-shared
+    name: A state that every line says is written once for the station
+    done_when: >-
+      When every one-line card in a crowded station says the same thing (for
+      example waiting on the same person), that is written once, in a small
+      line at the top of the station such as "all waiting on John", and not
+      on each line, so the room goes to the names; when the lines are not all
+      the same, each line keeps its colour and only the lines that differ
+      from most say their state in words; cards waiting on a person still
+      come first and are in the person colour; a station that is not crowded
+      keeps its full cards.
+  - id: name-on-hover
+    name: Hovering a line shows the full name
+    done_when: >-
+      Hovering a one-line card in a crowded station shows the work's full
+      name, also when the name on the line was cut with three dots; hovering
+      changes no work and nothing on the board.
