@@ -17,11 +17,35 @@ const HARNESS = process.env.HARNESS ?? path.join(TARGET, 'harness/bin/harness');
 const SETTINGS = ['DATABASE_URL', 'IP', 'PORT', 'DIOXUS_PUBLIC_PATH', 'HARNESS'];
 
 const running: ChildProcess[] = [];
+
+// Foreman's usual port is 4747, and a start with no setting takes it when it is free. The stages of this
+// journey may run side by side (each as its own process), so each holds this lock from its start to its end:
+// one at a time has the machine's 4747 to itself. A lock left by a crash is taken over after ten minutes.
+const LOCK = path.join(os.tmpdir(), 'foreman-7f43417e-usual-port.lock');
+test.beforeEach(async () => {
+  test.setTimeout(900_000);
+  const until = Date.now() + 800_000;
+  for (;;) {
+    try {
+      fs.mkdirSync(LOCK);
+      return;
+    } catch {
+      try {
+        if (Date.now() - fs.statSync(LOCK).mtimeMs > 600_000) fs.rmSync(LOCK, { recursive: true, force: true });
+      } catch {
+        /* gone already */
+      }
+      if (Date.now() > until) throw new Error('the usual port stayed in use by another stage');
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+});
 test.afterEach(async () => {
   for (const p of running.splice(0)) {
     if (p.exitCode === null) p.kill('SIGTERM');
   }
-  await new Promise((r) => setTimeout(r, 500));
+  await new Promise((r) => setTimeout(r, 1000));
+  fs.rmSync(LOCK, { recursive: true, force: true });
 });
 
 function tmp(name: string): string {
@@ -54,7 +78,9 @@ type Started = { proc: ChildProcess; out: () => string; home: string };
 function foreman(opts: { cwd: string; args?: string[]; home?: string; env?: Record<string, string>; program?: string; onPath?: boolean }): Started {
   const home = opts.home ?? tmp('home');
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !SETTINGS.includes(k)) env[k] = v;
+  // What a person's shell gives it: none of the settings, and nothing of the tools that run this test.
+  const ours = /^(CARGO|NEXTEST|DIOXUS|RUST_BACKTRACE|RUSTUP)/;
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !SETTINGS.includes(k) && !ours.test(k)) env[k] = v;
   env.HOME = home;
   const withHarness = opts.onPath ?? true;
   env.PATH = (withHarness ? path.dirname(HARNESS) + ':' : '') + (process.env.PATH ?? '');
