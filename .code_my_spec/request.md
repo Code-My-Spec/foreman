@@ -117,3 +117,9 @@ Three small things on the board, from looking at my real factory on it.
 3. The send-back marks take a tall band between the rail and the station names. Make that band as short as it can be and still be readable.
 
 Also: when I open a station's steps, they must stay open when the board refreshes itself.
+
+### Answers, round 1 (interview-5f53a4f7)
+
+- Is this what you want built? Yes, that is right, except drop the line about a station staying open when the board refreshes: my other request stops the page reloading at all.
+- How many cards in a column before they turn compact? More than five.
+- In a crowded column, should a card waiting on a person stay full size? One line like the rest, but first and in the person colour. My sixteen at publish are all waiting on me, so full size would fix nothing.
