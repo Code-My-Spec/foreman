@@ -114,3 +114,15 @@ Journey: `interview-6aa71f6c`, 3 stages, 5 tasks. The tests are in `browser/test
 - [ ] T805 [interview-6aa71f6c] Run the tests, nextest, fmt and clippy; try the board by hand with sixteen works waiting on one person at one station of eight, at 1024 and 1280 px, light and dark, and a mix (nine waiting, seven working); check the hover shows the full name; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–3)
 
 Passing the three stage tests is the work. The tester moves older tests that read the state words on every compact line (interview-5f53a4f7 crowded-compact).
+
+## interview-dedd660c
+
+Journey: `interview-dedd660c`, 6 stages, 5 tasks. The tests are in `browser/tests/interview-dedd660c.spec.ts` and `tests/journeys/interview_dedd660c.rs`. Numbering carries on at T901. Files only: nothing in `src/`, `Cargo.toml` or the `justfile` changes, and nothing new is kept. The plugin folder holds exactly `.claude-plugin/plugin.json` and `.mcp.json`.
+
+- [ ] T901 [interview-dedd660c] `plugin/.claude-plugin/plugin.json`: `name` `foreman`, a `version`, and a `description` of one or two plain lines saying what Foreman is and that you start it by typing `foreman` in a folder that holds a factory; no `hooks`, no `mcpServers` (stages 1 plugin-points-at-foreman, 3 plugin-says-what-foreman-is)
+- [ ] T902 [interview-dedd660c] [P] `plugin/.mcp.json`: one server, `foreman`, `type` `http`, `url` `http://127.0.0.1:4747/mcp`; no `command`, no `args`, no `env`; no other file in `plugin/` (stages 1 plugin-points-at-foreman, 2 plugin-holds-nothing-else, 4 no-foreman-no-tools)
+- [ ] T903 [interview-dedd660c] [P] `.claude-plugin/marketplace.json` at the repo root: `name` `foreman`, an `owner`, and `plugins` with exactly one entry, `name` `foreman`, `source` `./plugin`, the same description (stage 5 repo-is-a-marketplace)
+- [ ] T904 [interview-dedd660c] [P] `README.md` at the repo root: a few lines saying what Foreman is, to start it type `foreman` in a folder that holds a factory, `/plugin marketplace add Code-My-Spec/foreman` then `/plugin install foreman@foreman`, and one short line that the plugin looks at port 4747, so free that port if Foreman prints another address (stage 6 readme-says-how)
+- [ ] T905 [interview-dedd660c] Run the six stage tests with `just walk-run`, then nextest, fmt and clippy; try `claude plugin validate` on the plugin and the marketplace if `claude` is there; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–6)
+
+Passing the six stage tests is the work.

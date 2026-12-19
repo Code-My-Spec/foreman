@@ -1,0 +1,46 @@
+title: Claude Code gets the Foreman tools from one plugin
+slug: interview-dedd660c
+priority: P1
+after: []
+stages:
+  - id: plugin-points-at-foreman
+    name: The plugin points Claude Code at the Foreman on this machine
+    done_when: >-
+      The folder `plugin` in the repo is a Claude Code plugin named
+      `foreman` whose server setting names one server, Foreman, at
+      http://127.0.0.1:4747/mcp; with
+      the plugin installed, Claude Code has the Foreman tools whenever
+      Foreman is running on this machine at that address.
+  - id: plugin-holds-nothing-else
+    name: The plugin holds nothing but the pointer
+    done_when: >-
+      The folder `plugin` holds the plugin's description and the setting that
+      points at Foreman, and nothing else: no copy of Foreman, no program, no
+      factory, and no command that starts Foreman.
+  - id: plugin-says-what-foreman-is
+    name: The plugin's description says what Foreman is and how to start it
+    done_when: >-
+      The plugin's description says in one or two plain lines what Foreman is
+      and that you start it by typing `foreman` in a folder that holds a
+      factory.
+  - id: no-foreman-no-tools
+    name: With Foreman not running, Claude Code simply has no Foreman tools
+    done_when: >-
+      When nothing is running at http://127.0.0.1:4747/mcp, the plugin adds
+      no tools and starts nothing; it is not an error and the plugin needs
+      nothing done about it.
+  - id: repo-is-a-marketplace
+    name: The repo itself is a marketplace that lists this one plugin
+    done_when: >-
+      The repo is a Claude Code plugin marketplace named `foreman` whose list
+      holds exactly one plugin, `foreman`, the one in the folder `plugin`, so
+      that one command adds the
+      repo as a marketplace and the plugin can then be installed from it.
+  - id: readme-says-how
+    name: The README says how to start Foreman and how to add the plugin
+    done_when: >-
+      The README says in a few lines how to start Foreman (type `foreman` in a
+      folder that holds a factory) and how to add the plugin (the marketplace
+      command and then installing the plugin), and has one short line saying
+      that the plugin looks at port 4747, so that port is to be freed if
+      Foreman prints another address.
