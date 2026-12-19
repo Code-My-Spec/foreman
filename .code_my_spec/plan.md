@@ -711,3 +711,46 @@ Earlier tests that read a compact line's state words on every line of a crowded 
 ## Findings
 
 Not tried yet. To try by the builder: the owner's publish station with sixteen works waiting on one person at 1280 px with eight stations (and at 1024 px), light and dark: whether all sixteen names can be read and told apart with the state taken off, how long a name must be before it is cut, and that the hover title shows. And a mix (nine waiting on one person, seven working), to see that only the seven say "working".
+
+# Plan: interview-dedd660c, a Claude Code plugin that gives Claude Code the Foreman tools
+
+The app does not change: no Rust, no page, no table. This work adds files to the repo: a plugin, a marketplace file, a README. Nothing in `src/`, `Cargo.toml` or the `justfile` is touched.
+
+## Stack
+
+Claude Code's plugin format: a plugin is a folder with `.claude-plugin/plugin.json` and, for tools, a `.mcp.json` of servers; a marketplace is a `.claude-plugin/marketplace.json` at the root of a repo. The tests are Playwright specs that run through `just walk-run <spec>` as the other walks do, and read the files with Node (`fs`, `JSON.parse`); no stage here depends on the date or on the database. The one stage that needs Foreman running (`plugin-points-at-foreman`: that the address in the plugin answers as Claude Code's server) starts Foreman the way the other walks do and reads the address from the plugin file; no stage needs Claude Code itself.
+
+## Structure
+
+No module. Files only:
+
+- `plugin/.claude-plugin/plugin.json`: `name` `foreman`, a `description` of one or two plain lines (what Foreman is: the screen and the tools that let Claude Code run an owner's factory; start it by typing `foreman` in a folder that holds a factory), a `version`.
+- `plugin/.mcp.json`: one server, `foreman`, `type` `http`, `url` `http://127.0.0.1:4747/mcp`. No command, no `args`, no `env`: the plugin starts nothing. When nothing answers at that address Claude Code shows the server as not connected and has no Foreman tools; that is the whole of the no-Foreman case and the plugin does nothing about it.
+- `plugin/` holds these two files and nothing else: no program, no factory, no hooks, no commands, no skills.
+- `.claude-plugin/marketplace.json` at the repo root: `name` `foreman`, an `owner`, and `plugins` with exactly one entry: `name` `foreman`, `source` `./plugin`, the same description.
+- `README.md` at the repo root (there is none today): a few lines. What Foreman is in one line. To start it: `foreman` in a folder that holds a factory. To add the plugin: `/plugin marketplace add Code-My-Spec/foreman`, then `/plugin install foreman@foreman`. One short line: the plugin looks at port 4747, so free that port if Foreman prints another address.
+
+Dependencies: none. The plugin depends on the address `launch` already settles (port 4747, `/mcp`); the README is the only place that names the busy-port case.
+
+## Data
+
+Nothing is kept.
+
+## Pages
+
+None. `/mcp` already exists and is not changed.
+
+## Stages
+
+| Stage | Where it lives |
+|---|---|
+| plugin-points-at-foreman | `plugin/.claude-plugin/plugin.json` name `foreman`; `plugin/.mcp.json` one server at `http://127.0.0.1:4747/mcp` |
+| plugin-holds-nothing-else | `plugin/` is those two files; `.mcp.json` has no command |
+| plugin-says-what-foreman-is | `description` in `plugin.json` |
+| no-foreman-no-tools | the server is a plain `http` address, no command; nothing starts it |
+| repo-is-a-marketplace | `.claude-plugin/marketplace.json`, one plugin, `source` `./plugin` |
+| readme-says-how | `README.md` |
+
+## Findings
+
+Not tried yet. To try by the builder: that `claude plugin validate` (or `/plugin validate`) accepts the plugin and the marketplace, and that `/plugin marketplace add` of this checkout and the install give Claude Code the Foreman tools with Foreman running, and none with it stopped.
