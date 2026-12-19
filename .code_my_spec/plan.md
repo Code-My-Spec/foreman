@@ -651,6 +651,34 @@ None new. The two addresses are `/screen` (the board) and `/mcp` (Claude Code), 
 
 `just release` (depends on `dx` and `harness`): `dx bundle --web --release`, then makes `dist/foreman/` holding `foreman` (the server program), `public/` (the page files) and `harness` (the factory's, from `target/harness/bin/harness`), and on macOS signs the program ad hoc (`codesign --force -s -`) as `walk-build` does. `dist/` is ignored by git. Nothing in it points at the checkout. It does not put `foreman` on the PATH or link it anywhere.
 
+# interview-6aa71f6c: the names in a crowded station can be read
+
+## Stack
+
+Unchanged (Rust, Dioxus SSR, Playwright through `just walk-run`; no stage depends on the date). No new script: what the board shows is still drawn on the server and the existing read-only script only reconciles it by `data-id`. The board still has no button, field, form or link.
+
+## Structure
+
+The cause today: a one-line card is a flex row with the name (`min-width: 0`, ellipsis) and the state (`flex: none`) on the right. In a column of 1280 px / 8 stations the state words ("waiting on john") take nearly all of the line, so the name has room for one letter. The fix is to stop writing a shared state on every line, and to let the name have the line.
+
+1. **`view`** (`view.rs`), where the rule lives once:
+   - `Column` gains `shared: Option<Shared>`, where `Shared { words: String, count: usize, all: bool }`. It is set only in a compact column (`column.compact`), in `factory`, after `order_cards`: `words` is the commonest `Card.words` among the cards (a tie goes to the one that comes first, so the one waiting on a person wins), `count` is how many cards say it, and `all` is whether that is every card. Not compact: `None`.
+   - A card has no flag of its own: a line says its state in words only when `card.words != shared.words`. This is one function, `says_state(column, card)`, used by `pages`.
+2. **`pages`** (`pages.rs`):
+   - Above a compact column's cards, one small line `.shared` with `data-id="shared:{i}"`: `all {words}` when `all`, else `{count} {words}`, for example "all waiting on john" or "9 waiting on john". It takes the colour of that state (person colour for waiting on a person), so the colour still says it. It has no control and no link.
+   - The compact `CardView` becomes: the name first and taking the room (`flex: 1 1 auto; min-width: 0`), the state only when `says_state`, and nothing else. Only when the whole name does not fit does the name end with `text-overflow: ellipsis` (three dots). The state, when shown, is `flex: none`, small.
+   - Every compact line gets `data-id="card:{name}"` (it has none today, and the reconcile needs it) and `title="{name}"`: hovering shows the full name. A `title` changes nothing, and is not a script. The full-size card is unchanged.
+   - Person-waiting cards still come first (`order_cards`, unchanged) and keep the person colour (`.card.waiting`); the one-line row height is unchanged, so sixteen lines still take about the room of five full cards.
+3. **`mod`**, `view` of everything else, the script (`watch.js`): unchanged. The new `.shared` line and the changed lines are plain HTML, so the existing reconcile replaces them when they differ.
+
+## Data
+
+Nothing new is kept. `Shared` is worked out from the cards each time the board is drawn.
+
+## Pages
+
+No new page. `GET /screen`, `GET /screen/board` and `ui://foreman/screen` draw the same board, so the two never differ.
+
 ## Stages to modules
 
 | Stage | Where it happens |
@@ -671,3 +699,15 @@ None of the earlier tests should change: they start the server with `DATABASE_UR
 ## Findings
 
 Tried. `dx bundle --web --release` leaves the program as `target/dx/foreman/release/web/server` and the page files in `.../public/`; `just release` copies them, with the harness, to `dist/foreman/` (`foreman`, `public/`, `harness`), signs both on macOS, and the copy runs from another place with no harness on the PATH and shows its board. Run under cargo (nextest), the dx debug program reads `CARGO_MANIFEST_DIR` and writes its stylesheet as a source path that answers 404; a person's shell has no such variable, and the release program does not read it. A second start finds the first by `~/.foreman/foreman.port` and `/health`. Not tried by hand: the board in Claude's chat after a real install.
+
+| names-readable | `pages` compact `CardView` and its styles (name takes the room; ellipsis only when it does not fit) |
+| state-shared | `view::Column.shared` set in `view::factory`; `view::says_state`; `pages` `.shared` line above a compact column |
+| name-on-hover | `pages` compact `CardView` `title` of the whole name |
+
+## Tests this changes
+
+Earlier tests that read a compact line's state words on every line of a crowded station (5f53a4f7 crowded-compact and anything like it) are the tester's to move: the words that stay are the station names, the shared line ("all waiting on <name>" or "<n> waiting on <name>") and, on a line that differs from most, its own state. The state colour on every line stays.
+
+## Findings
+
+Not tried yet. To try by the builder: the owner's publish station with sixteen works waiting on one person at 1280 px with eight stations (and at 1024 px), light and dark: whether all sixteen names can be read and told apart with the state taken off, how long a name must be before it is cut, and that the hover title shows. And a mix (nine waiting on one person, seven working), to see that only the seven say "working".

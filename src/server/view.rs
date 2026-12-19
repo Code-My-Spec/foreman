@@ -46,6 +46,42 @@ pub struct Column {
     pub more_done: usize,
     /// Many cards in this column: each is drawn as one line.
     pub compact: bool,
+    /// In a compact column, the state most lines say, written once.
+    pub shared: Option<Shared>,
+}
+
+/// The state most one-line cards of a station say.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shared {
+    pub words: String,
+    pub mood: Mood,
+    pub count: usize,
+    /// Every card says it.
+    pub all: bool,
+}
+
+/// Whether a compact card must say its state itself: it differs from the shared one.
+pub fn says_state(column: &Column, card: &Card) -> bool {
+    match &column.shared {
+        Some(shared) => card.words != shared.words,
+        None => true,
+    }
+}
+
+fn shared_state(cards: &[Card]) -> Option<Shared> {
+    let mut best: Option<Shared> = None;
+    for card in cards {
+        let count = cards.iter().filter(|c| c.words == card.words).count();
+        if best.as_ref().is_none_or(|b| count > b.count) {
+            best = Some(Shared {
+                words: card.words.clone(),
+                mood: card.mood,
+                count,
+                all: count == cards.len(),
+            });
+        }
+    }
+    best
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -277,6 +313,11 @@ pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
         }
         order_cards(column);
         column.compact = column.cards.len() > COMPACT_ABOVE;
+        column.shared = if column.compact {
+            shared_state(&column.cards)
+        } else {
+            None
+        };
     }
     FactoryView {
         bands,

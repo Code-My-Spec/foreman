@@ -138,6 +138,8 @@ walk-build: dx harness
     [ -d browser/node_modules ] || npm ci --prefix browser --silent
     cd browser && npx playwright install chromium >/dev/null
     {{dx}} build --web
+    # macOS kills a freshly linked binary whose signature is invalid, and a walk then finds no server.
+    [ "$(uname)" != Darwin ] || codesign --force -s - "${CARGO_TARGET_DIR:-target}/dx/foreman/debug/web/server"
 
 # One walk against the app as last built, on a database and a free port of
 # the walk's own, so walks run side by side. The database is

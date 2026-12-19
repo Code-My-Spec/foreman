@@ -157,3 +157,14 @@ It must never listen on anything but this machine unless I set that myself.
 - If you type foreman while it is already running, what should happen? Say that Foreman is already running and print its two addresses, without starting another.
 - What should it say when the folder holds no factory? The recommended line is fine: "No factory in this folder: tell Claude which folder to open."
 - Does this work also put the foreman command on your PATH? No, the folder only. Brew will put it on the PATH later.
+
+## interview-6aa71f6c
+
+On the board, when a station is crowded and its cards become one line each, the name of the work is cut to its first letter. With eight stations on a 1280 wide screen, the sixteen works waiting at one station read "o", "b", "b", "s"... beside "WAITING ON JOHN", so I cannot tell which work is which. I want to be able to read the name of each work in a crowded station. The state can give up room for it: when every one-line card in a station says the same thing, I do not need it repeated in full on every line. Hovering a line should show the full name.
+
+### Answers, round 1 (interview-6aa71f6c)
+
+- Is this what you want built? Yes, that is right.
+- Where should the shared state be written once? Once, in a small line at the top of the station, such as all waiting on John.
+- When the lines in a station are not all the same, what should each line show? Each line keeps its colour; only the lines that differ from most say their state in words.
+- What if a name is longer than the line? Cut it with three dots at the end only when it really does not fit; hovering shows all of it.
