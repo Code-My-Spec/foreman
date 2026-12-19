@@ -73,6 +73,7 @@ pub async fn router(db: SqlitePool) -> anyhow::Result<Router> {
         .route("/health", get(health::health))
         // The screen, for looking only; Claude's tools, where every change is made.
         .route("/screen", get(pages::screen))
+        .route("/screen/board", get(pages::board))
         .route("/mcp", post(mcp::handle));
     // Where a journey's walk starts after a stage.
     #[cfg(debug_assertions)]
