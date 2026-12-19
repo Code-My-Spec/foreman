@@ -630,26 +630,20 @@ test('interview-360a9229: stage 4 hold-and-crowd', async () => {
     expect(s.body, `the page does not scroll sideways ${at}`).toBeLessThanOrEqual(s.client);
 
     // Eight works waiting at one station stack in that column, each card readable.
-    // More than five cards in a column are one line each, with no kind. Every line says the same thing, so the
-    // state is written once, in a line at the top of the station, and not on each line.
-    const c = await cards(Object.fromEntries(eight.map((n) => [n, [] as string[]])));
+    // More than five cards in a column are one line each, with no kind: a card is what holds the name and the word waiting.
+    const c = await cards(Object.fromEntries(eight.map((n) => [n, ['waiting']])));
     let last: Card | null = null;
     for (const n of eight) {
       const k = c[n];
       expect(k, `${n} is a card ${at}`).not.toBeNull();
       expect(columnOf(k!, st), `${n} is in the column of reviewing ${at}`).toBe('reviewing');
+      expect(k!.text, `${n} says it is waiting ${at}`).toContain('waiting');
       expect(k!.height, `${n} can be read ${at}`).toBeGreaterThan(14);
       expect(k!.clipped, `${n} is not cut off ${at}`).toBe(false);
       expect(k!.fits, `${n} is inside the window ${at}`).toBe(true);
       if (last) expect(k!.top, `${n} stacks under the one before it, not over it ${at}`).toBeGreaterThanOrEqual(last.bottom - 1);
       last = k!;
     }
-
-    const shared = page.getByText(/^\s*all waiting on /i);
-    await expect(shared, `the station says once that all are waiting ${at}`).toHaveCount(1);
-    const sb = (await shared.first().boundingBox())!;
-    expect(Math.abs(cx(sb) - cx(st.reviewing)), `that line is in the column of reviewing ${at}`).toBeLessThanOrEqual(half(st, 'reviewing', names));
-    expect(sb.y + sb.height, `that line is at the top of the station ${at}`).toBeLessThanOrEqual(c[eight[0]]!.top + 1);
 
     // The hold sits apart from the line, with the works stopped in it and why each is stopped.
     const held = await cards({ kiln: [why.kiln], lilac: [why.lilac] });
@@ -724,8 +718,7 @@ test('interview-360a9229: stage 5 board-stays-current', async () => {
   expect(html, 'the page has no button').not.toMatch(/<button[\s>]/i);
   expect(html, 'the page has no field').not.toMatch(/<(input|select|textarea)[\s>]/i);
   expect(html, 'the page has no link').not.toMatch(/<a[\s>]/i);
-  // The factory moves the last work on a moment after the board shows it: look only once the works stand still.
-  const kept = await settled(dir);
+  const kept = await travelers(dir);
   await screen();
   expect(await travelers(dir), 'looking at the screen changes no work').toBe(kept);
   expect(snapshot(dir), 'nothing in the folder is rewritten').toEqual(before);
