@@ -1,0 +1,21 @@
+title: The board changes in place and never reloads itself
+slug: interview-ae1e1f73
+priority: P1
+after: []
+stages:
+  - id: never-reloads
+    name: The page never reloads itself
+    done_when: >-
+      With the board open and nothing on the line changing, the page does not
+      reload itself and nothing on it changes or flickers, however long it is
+      left open; the scroll position and every station the owner opened stay
+      exactly as they were.
+  - id: changes-in-place
+    name: A change on the line shows in place within a few seconds
+    done_when: >-
+      When a work moves to another station, starts waiting on a person,
+      finishes or goes to the hold, within a few seconds only that part of the
+      board changes, in place and without the page reloading; the other cards
+      are untouched, the scroll position and every station the owner opened
+      stay as they were, and the board still has no button, field or link
+      that changes anything.

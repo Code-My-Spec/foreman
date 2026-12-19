@@ -105,3 +105,9 @@ I opened my real marketing factory on the new board. Two things are wrong.
 - Is this what you want built? Yes, that is right.
 - Where should the steps go? Folded away, shown only if you ask. I looked at the board and asked what the list of words was, so they should not show until I open a station.
 - Should a station with nothing to run always count its works as done? Yes, only at a station with nothing to run.
+
+## interview-ae1e1f73
+
+The board reloads the whole page every four seconds. That should not be. The page must never reload itself. When something on the line changes, a work moves, starts waiting, finishes, goes to the hold, only that part of the board changes, in place, without a flicker, and my scroll position and anything I opened stay as they were. When nothing changes, nothing on the page happens. I should still see a change within a few seconds of it happening.
+
+This replaces the "steps stay open when the board refreshes" part of my last request: with no reload there is nothing to survive.
