@@ -527,3 +527,40 @@ None of the older journeys read the steps on the screen since they moved to `sho
 ## Findings
 
 Not tried yet. To try by the builder: the owner's marketing factory (fifteen works at `measured`, an edit station with ten steps), light and dark, 1024 and 1280 px; and whether the refresh closing an open station is a nuisance.
+
+---
+
+# interview-5f53a4f7: the board fits a crowded factory
+
+A change to the board built in interview-360a9229 and interview-cd056da3. Same stack, same modules, no new data: `src/server/view.rs` and `src/server/pages.rs` only. The owner dropped "a station stays open when the board refreshes" (round 1), because another request stops the page reloading at all; the meta refresh stays here as it is.
+
+## Structure
+
+1. **`view`** (done-latest-three, crowded-compact). `SHOWN_DONE` becomes 3: of the done works only the latest three are cards and `more_done` counts the rest; with three or fewer there is no count. `Column` gains `compact: bool`, set once in `factory`, after `order_cards`, as `cards.len() > COMPACT_ABOVE` with `COMPACT_ABOVE = 5`, counting the cards that are shown. The rule lives in `view`; `pages` only draws what it is told. Order is unchanged: waiting on a person first, then the oldest first, so in a compact column the person's cards still come first. No card is ever dropped for being compact; only done cards are counted away.
+2. **`pages`** (crowded-compact). `CardView` takes the column's `compact`. A compact card is one line: the colour bar of its state, the work's name and its state in a word, no kind, one line with an ellipsis if too long, tight padding. A waiting card in a compact column keeps the person colour (tint, border, bar, bold word) but loses the glow and the larger word, so rows do not run into each other. A column of five or fewer draws cards as before. The compact gap and row height are chosen so sixteen rows take about the room five full cards take. The board's rows still put the hold below the columns; with compact columns it comes into view without a long scroll.
+3. **`pages`** (send-back-band-short). The rows for the send-back lanes go from 1.7rem to the least that still reads (about 1.1rem, the 11px word on one line with line height 1); the arc keeps its word on its own lane so none lies on another (`view::backs_of` and its lanes are unchanged). The station names, in the next row, start right under the last lane.
+4. `desk`, `mcp`, `plant`, `folder`, `store`: unchanged. No script, link, form, button or field is added.
+
+## Data
+
+Nothing new is kept.
+
+## Pages
+
+`GET /screen`, as before.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| done-latest-three | `view::SHOWN_DONE` (3) and `view::order_cards` |
+| crowded-compact | `view::Column.compact` set in `view::factory`; `pages` `CardView` (one line) and its styles; `order_cards` order unchanged |
+| send-back-band-short | `pages` `Board` lane row height and `.back-word` style |
+
+## Tests this changes
+
+`interview-cd056da3` stage 1 says the latest five done works are shown and a count for the rest; it and any older test that counts five done cards or reads the full card (its kind) in a crowded column are the tester's to move to three and to the compact line. The words that stay are the station names, "done", "waiting on <name>" and the count of the rest.
+
+## Findings
+
+Not tried yet. To try by the builder: the owner's publish station with sixteen works waiting on one person, at 1024 and 1280 px, light and dark: do sixteen compact rows take about the room of five full cards, and is the hold in view; the send-back band at its shortest with two and three lanes.
