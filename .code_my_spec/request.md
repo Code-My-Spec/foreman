@@ -105,3 +105,15 @@ I opened my real marketing factory on the new board. Two things are wrong.
 - Is this what you want built? Yes, that is right.
 - Where should the steps go? Folded away, shown only if you ask. I looked at the board and asked what the list of words was, so they should not show until I open a station.
 - Should a station with nothing to run always count its works as done? Yes, only at a station with nothing to run.
+
+## interview-5f53a4f7
+
+Three small things on the board, from looking at my real factory on it.
+
+1. Finished work: show only the latest three, then the count of the rest. Five is more than I need.
+
+2. A station with many works waiting (my publish station has sixteen) runs off the bottom of the window and pushes the hold out of sight. When a column has more than a few cards, make the cards compact, one line each with the name and the state colour, so sixteen fit in about the room five take now. Waiting-on-a-person cards are never hidden behind a count.
+
+3. The send-back marks take a tall band between the rail and the station names. Make that band as short as it can be and still be readable.
+
+Also: when I open a station's steps, they must stay open when the board refreshes itself.

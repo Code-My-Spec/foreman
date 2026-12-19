@@ -1,0 +1,36 @@
+title: The board fits a crowded factory and keeps what the owner opened
+slug: interview-5f53a4f7
+priority: P1
+after: []
+stages:
+  - id: done-latest-three
+    name: Finished work shows the latest three and a count
+    done_when: >-
+      In the column of finished work, only the latest three cards are shown,
+      and a count says how many more there are (never five shown); with three
+      or fewer finished works there is no count; nothing on the board changes
+      a work.
+  - id: crowded-compact
+    name: A crowded column shows compact cards
+    done_when: >-
+      A column with more than five cards shows each card as one line with the
+      work's name and its state colour, so sixteen cards take about the room
+      five full cards take; a column with five cards or fewer keeps full
+      cards; a card waiting on a person is always shown, never hidden behind
+      a count, and still stands out most; the hold stays in view without
+      scrolling the page down to find it, and the board still has no button,
+      field, link or script that changes anything.
+  - id: send-back-band-short
+    name: The send-back marks take the least room that still reads
+    done_when: >-
+      The band of send-back marks between the rail and the station names is
+      as short as it can be and still be readable: every mark is still shown
+      without any mark sitting on another, and the station names start right
+      under the band.
+  - id: opened-stays-open
+    name: A station the owner opened stays open when the board refreshes
+    done_when: >-
+      When the owner opens a station's steps and the board then refreshes
+      itself, that station's steps are still open and the others are still
+      folded away; a station the owner has not opened stays folded; the board
+      still has no button, field or link that changes anything.
