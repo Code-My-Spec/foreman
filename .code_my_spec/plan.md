@@ -612,3 +612,62 @@ Earlier journeys' tests that look for the meta refresh or for "no script" on the
 ## Findings
 
 Not tried yet. To try by the builder: whether the chat's frame runs the page's script (if it does not, the page is as drawn and the `#stale` note cannot show); that a one-second `304` read is quiet on the owner's marketing factory (fifteen works at `measured`); light and dark; 1024 and 1280 px.
+
+# Plan: interview-7f43417e, Foreman starts with one command on the owner's Mac
+
+The app's rules and pages do not change. What changes is how the program starts (what it settles before it serves, and what it says), where it finds its harness, and one justfile recipe that makes a folder. Nothing new is kept in the database.
+
+## Stack
+
+As before: Rust, Dioxus fullstack, axum, SQLite. No new crate: the check for a running Foreman is a plain `std::net::TcpStream` GET of `/health`; the free port is a `std::net::TcpListener` bound to port 0 and let go. Tests: the same Playwright walks (`just walk-run`) and `cargo nextest run --features server --no-fail-fast`. The new stages run the built program as a person would (a process in a folder, its printed lines read, its addresses fetched), so they need the release folder from `just release` or the dx debug server; the tester picks.
+
+## Structure
+
+One new module, `server::launch`, the start of the program. It owns what a bare `foreman` settles. It may depend on `folder` (to ask whether a folder holds a factory) and on nothing else of the app; `mod` calls it, nothing calls `mod` back.
+
+- `launch::settle() -> Start`: reads the arguments and the environment, in this order of say: a setting that is given (`DATABASE_URL`, `IP`, `PORT`, `DIOXUS_PUBLIC_PATH`, `HARNESS`) wins and is left as it is; otherwise Foreman's own choice. It sets `IP`, `PORT` and `DATABASE_URL` in the process environment before serving, because Dioxus reads `IP` and `PORT` itself (`dx_env::fullstack_address_or_localhost`) and `store`'s `connect` reads `DATABASE_URL`. It returns `Start { folder: Option<PathBuf>, addr, own_database: bool }`.
+  - `IP`: not given, `127.0.0.1`. Never anything else unless given.
+  - `PORT`: not given, 4747 if it can be bound on that IP, else a free port the system hands out. A `PORT` that is given is used as given, taken or not.
+  - `DATABASE_URL`: not given, `sqlite:<home>/.foreman/foreman.db?mode=rwc`, the folder `.foreman` made if missing. `<home>` is `HOME`; no `HOME` is refused with words.
+  - `DIOXUS_PUBLIC_PATH`: not set by `launch`. Dioxus already serves `<folder of the program>/public` when it is not set, which is where the release folder keeps the page files, from any working folder.
+  - The folder to open: the one argument, `foreman <folder>`; else the working folder when `DATABASE_URL` was not given (the owner's own start); else none, and the last folder kept in the database is reopened as today (the walks). More than one argument is refused with a usage line.
+- `launch::running(addr_file) -> Option<u16>` and `launch::note_port`: Foreman writes its port to `<home>/.foreman/foreman.port` when it chose its own database, after choosing the port. A start that finds that file and gets `200` from `/health` on that port says `Foreman is already running.`, prints the same two addresses, starts nothing and exits 0. A file whose port does not answer is stale and is overwritten. The file is removed on a told stop (`stop_with_signals`). A start while the first is still binding may start a second; accepted.
+- `launch::say(...)`: prints, before serving and flushed, `Board: http://<ip>:<port>/screen` and `Claude Code: http://<ip>:<port>/mcp`; and, when the folder to open holds no factory (`folder::open` refuses), the line `No factory in this folder: tell Claude which folder to open.` In that case nothing is opened and the last folder kept is not reopened, so the board says that no folder is open; the program does not stop.
+- `mod::run`: calls `launch::settle()` first, then serves as today; after migrating it opens `Start.folder` with `desk::open_folder` when it holds a factory, else `desk::reopen` only in the settings-given case above. A folder that will not start (the harness missing) is told on stderr and Foreman keeps serving.
+- `plant::harness(dir)`: the order becomes `HARNESS`, else `harness` in the folder of the program, else `harness` on the `PATH`, else where `./up` looks (`../factory/target/release/harness`) as before. The refusal words name all of these.
+- `justfile`: a recipe `release` (see below).
+
+Dependencies point one way: `mod` -> `launch` -> `folder`; `desk`, `plant`, `pages`, `view`, `mcp`, `store` do not know `launch`.
+
+## Data
+
+Nothing new. The database is the same file layout in a new place (`~/.foreman/foreman.db`); `.foreman/foreman.port` is a one-line file, not a table.
+
+## Pages
+
+None new. The two addresses are `/screen` (the board) and `/mcp` (Claude Code), as the screen's own links already say. `/health` is what the second start asks.
+
+## The release folder
+
+`just release` (depends on `dx` and `harness`): `dx bundle --web --release`, then makes `dist/foreman/` holding `foreman` (the server program), `public/` (the page files) and `harness` (the factory's, from `target/harness/bin/harness`), and on macOS signs the program ad hoc (`codesign --force -s -`) as `walk-build` does. `dist/` is ignored by git. Nothing in it points at the checkout. It does not put `foreman` on the PATH or link it anywhere.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| start-in-folder | `launch::settle` (working folder), `say`, `mod::run` opening it |
+| start-in-other-folder | `launch::settle` (the argument), `mod::run` |
+| no-factory-says-so | `launch::say` (the line), no reopen; the existing empty board |
+| needs-no-settings | `launch::settle` (database, port 4747 or a free one), `plant::harness` (beside, then PATH), Dioxus's own public path beside the program |
+| already-running | `launch::running`, `note_port`, `say` |
+| settings-still-work | `launch::settle` leaves a given setting alone; `plant::harness` puts `HARNESS` first; the reopen of today kept when `DATABASE_URL` is given |
+| this-machine-only | `launch::settle` defaults `IP` to `127.0.0.1` |
+| release-folder | the `release` recipe in `justfile` |
+
+## Tests this changes
+
+None of the earlier tests should change: they start the server with `DATABASE_URL`, `IP`, `PORT`, `DIOXUS_PUBLIC_PATH` and `HARNESS` all given, which `settle` leaves alone.
+
+## Findings
+
+Not tried yet. To try by the builder: that `dx bundle --web --release` leaves the program and `public/` where the recipe copies from, and under what name; that the copied folder runs from another place with the checkout out of reach; that a debug-assertions-off program serves with the content policy as written.
