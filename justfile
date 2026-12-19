@@ -110,8 +110,11 @@ walk *args: walk-build
 
 # The factory's own `harness` program, built from the pinned factory repo (the
 # one Cargo.lock names), where Foreman starts it to run an opened folder.
+# Built again where the one installed is of another revision, as cargo's own
+# record of the install (.crates.toml) tells.
+harness_rev := "8ae55398b6636016e42fa58174f99fe666560528"
 harness:
-    [ -x target/harness/bin/harness ] || cargo install --git https://github.com/Code-My-Spec/factory --rev 8ae55398b6636016e42fa58174f99fe666560528 --locked --root target/harness harness
+    [ -x target/harness/bin/harness ] && grep -qs 'rev={{harness_rev}}#' target/harness/.crates.toml || cargo install --git https://github.com/Code-My-Spec/factory --rev {{harness_rev}} --locked --root target/harness harness
 
 # One folder that runs from anywhere: `dist/foreman/` holds the program
 # (`foreman`), its page files (`public/`) and the factory's harness, and nothing
