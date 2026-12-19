@@ -396,6 +396,8 @@ test('interview-360a9229: stage 1 rail-and-columns', async () => {
     const el = all.find((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim().toLowerCase() === 'harbor')!;
     return (window as any).__h.styleOf(el);
   });
+  // The steps are folded away until the owner opens a station: open them all, in the page itself.
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
   for (const [station, list] of Object.entries(steps)) {
     for (const s of list) {
       const loc = word(s).first();

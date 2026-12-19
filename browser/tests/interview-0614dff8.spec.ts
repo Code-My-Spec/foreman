@@ -303,8 +303,12 @@ test('interview-0614dff8: stage 1 open-folder', async () => {
     expect(text, `station ${n}`).toContain(n);
   }
   for (const n of ['writer', 'checker', 'shipper', 'sorter', 'manager']) expect(text, `worker ${n}`).toContain(n);
-  // The steps inside a station are shown.
-  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(text, `step ${n}`).toContain(n);
+  // The steps inside a station are shown once the stations are opened (they are folded away until then).
+  const withSteps = await page.evaluate(() => {
+    document.querySelectorAll('details').forEach((d) => (d.open = true));
+    return document.body.innerText.toLowerCase();
+  });
+  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(withSteps, `step ${n}`).toContain(n);
   // The rail shows where the line sends work back, once each.
   expect(text.match(/rejected/g)?.length, 'the rail shows rejected').toBe(1);
   expect(text.match(/failed/g)?.length, 'the rail shows failed once: publishing back to reviewing').toBe(1);

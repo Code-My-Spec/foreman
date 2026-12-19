@@ -247,7 +247,12 @@ test('interview-d7e76682: stage 2 folder-line-shown', async () => {
   order(text, ['content', 'drafting', 'reviewing', 'publishing', 'published'], 'the content line');
   order(text, ['support', 'triaging', 'resolved'], 'the support line');
   for (const n of ['writer', 'checker', 'shipper', 'sorter', 'manager']) expect(text, `worker ${n}`).toContain(n);
-  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(text, `step ${n}`).toContain(n);
+  // The steps are folded away until the stations are opened.
+  const withSteps = await page.evaluate(() => {
+    document.querySelectorAll('details').forEach((d) => (d.open = true));
+    return document.body.innerText.toLowerCase();
+  });
+  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(withSteps, `step ${n}`).toContain(n);
   // The rail shows where the line sends work back, once each.
   expect(text.match(/rejected/g)?.length, 'the rail shows rejected').toBe(1);
   expect(text.match(/failed/g)?.length, 'the rail shows failed once: publishing back to reviewing').toBe(1);
@@ -265,7 +270,12 @@ test('interview-d7e76682: stage 2 folder-line-shown', async () => {
   text = await screen();
   order(text, ['content', 'drafting', 'proofing', 'reviewing', 'publishing', 'published'], 'the edited content line');
   expect(text, 'the new worker').toContain('editor');
-  expect(text, 'the new step').toContain('proofread');
+  // The steps are folded away until the stations are opened.
+  const withNewSteps = await page.evaluate(() => {
+    document.querySelectorAll('details').forEach((d) => (d.open = true));
+    return document.body.innerText.toLowerCase();
+  });
+  expect(withNewSteps, 'the new step').toContain('proofread');
   await noControls();
 });
 
