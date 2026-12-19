@@ -131,9 +131,9 @@ Passing the six stage tests is the work.
 
 Journey: `interview-2800b1bd`, 7 stages, 4 tasks. The tests are in `browser/tests/interview-2800b1bd.spec.ts` and `tests/journeys/interview_2800b1bd.rs`. Numbering carries on at T1001. Files only: nothing in `src/`, `Cargo.toml` or the `justfile` changes. `plugin.json` and `.mcp.json` are not touched.
 
-- [ ] T1001 [interview-2800b1bd] `plugin/skills/setup/SKILL.md`: frontmatter `name: setup` and a `description` for when there are no Foreman tools or the person asks how to set Foreman up; a few plain lines as the plan's Structure lists them, with no hooks (stages 1 plugin-has-setup-skill, 2 setup-says-how-to-install, 3 setup-says-how-to-start, 4 setup-asks-before-running, 5 plugin-holds-pointer-and-setup)
-- [ ] T1002 [interview-2800b1bd] [P] delete `.claude-plugin/marketplace.json` (stage 6 repo-lists-no-marketplace)
-- [ ] T1003 [interview-2800b1bd] [P] `README.md`: the two commands become `/plugin marketplace add Code-My-Spec/plugins` and `/plugin install foreman@codemyspec`; nothing else changes (stage 7 readme-adds-from-codemyspec)
-- [ ] T1004 [interview-2800b1bd] Run this journey's tests and interview-dedd660c's with `just walk-run`; try `claude plugin validate plugin` if `claude` is there; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–7)
+- [X] T1001 [interview-2800b1bd] `plugin/skills/setup/SKILL.md`: frontmatter `name: setup` and a `description` for when there are no Foreman tools or the person asks how to set Foreman up; a few plain lines as the plan's Structure lists them, with no hooks (stages 1 plugin-has-setup-skill, 2 setup-says-how-to-install, 3 setup-says-how-to-start, 4 setup-asks-before-running, 5 plugin-holds-pointer-and-setup)
+- [X] T1002 [interview-2800b1bd] [P] delete `.claude-plugin/marketplace.json` (stage 6 repo-lists-no-marketplace)
+- [X] T1003 [interview-2800b1bd] [P] `README.md`: the two commands become `/plugin marketplace add Code-My-Spec/plugins` and `/plugin install foreman@codemyspec`; nothing else changes (stage 7 readme-adds-from-codemyspec)
+- [X] T1004 [interview-2800b1bd] Run this journey's tests and interview-dedd660c's with `just walk-run`; try `claude plugin validate plugin` if `claude` is there; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–7)
 
 Passing the seven stage tests is the work.
