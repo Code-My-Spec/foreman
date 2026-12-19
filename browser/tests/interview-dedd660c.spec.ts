@@ -1,5 +1,5 @@
 // The journey interview-dedd660c, one test per stage, named "interview-dedd660c: stage N <id>".
-// The plugin, the marketplace and the README are files in the repo; each test reads them as they stand.
+// The plugin, and the README are files in the repo; each test reads them as they stand.
 import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -53,7 +53,8 @@ test('interview-dedd660c: stage 1 plugin-points-at-foreman', async () => {
 
 test('interview-dedd660c: stage 2 plugin-holds-nothing-else', async () => {
   expect(fs.existsSync(PLUGIN), 'the folder `plugin` is in the repo').toBe(true);
-  const files = filesUnder(PLUGIN);
+  // interview-2800b1bd adds the setup skill; its own stage 5 holds the folder to exactly three files.
+  const files = filesUnder(PLUGIN).filter((f) => f !== 'skills/setup/SKILL.md');
   expect(files, 'the plugin holds its description and the setting, and nothing else').toEqual(
     ['.claude-plugin/plugin.json', '.mcp.json'],
   );
@@ -86,17 +87,6 @@ test('interview-dedd660c: stage 4 no-foreman-no-tools', async () => {
   const plugin = pluginFile();
   expect(plugin.hooks, 'nothing is started: the plugin has no hooks').toBeUndefined();
   expect(plugin.mcpServers, 'the plugin names its server in one place only').toBeUndefined();
-});
-
-test('interview-dedd660c: stage 5 repo-is-a-marketplace', async () => {
-  const market = readJson(path.join(REPO, '.claude-plugin', 'marketplace.json'), 'the marketplace list');
-  expect(market.name, 'the marketplace is named foreman').toBe('foreman');
-  expect(Array.isArray(market.plugins), 'the marketplace has a list of plugins').toBe(true);
-  expect(market.plugins.length, 'the list holds exactly one plugin').toBe(1);
-  const entry = market.plugins[0];
-  expect(entry.name, 'the plugin in the list is foreman').toBe('foreman');
-  expect(typeof entry.source, 'the plugin is a folder of this repo').toBe('string');
-  expect(path.resolve(REPO, entry.source), 'the plugin is the one in the folder `plugin`').toBe(PLUGIN);
 });
 
 test('interview-dedd660c: stage 6 readme-says-how', async () => {

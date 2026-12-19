@@ -777,3 +777,56 @@ step command keeping another's input open on a Mac. It changes only
   the fault was intermittent, so one passing run does not alone prove the fix.
 - **Issue**: resolve 1c3f1c12 after the lock, the justfile and the rebuilt
   harness are in place and the tests pass.
+
+# Plan: interview-2800b1bd, the plugin helps a person set Foreman up
+
+The app does not change: no Rust, no page, no table. One skill file is added to the plugin, the repo's marketplace file is deleted and the README's two add commands change.
+
+## Stack
+
+As interview-dedd660c: Claude Code's plugin format, where a skill is `skills/<name>/SKILL.md` with `name` and `description` in its frontmatter. The tests are Playwright specs that read the files with Node, run with `just walk-run <spec>`. No stage depends on the date or the database, and none needs Claude Code, brew or the network.
+
+## Structure
+
+No module. Files only:
+
+- `plugin/skills/setup/SKILL.md`: the only skill. Frontmatter `name: setup` and a `description` saying it is for when there are no Foreman tools, or the person asks how to set Foreman up. Body, a few plain lines:
+  - Foreman runs on this machine, a Mac with Apple silicon for now. On any other machine, say it does not run there yet and do not try to install it.
+  - Install: `brew install code-my-spec/tap/foreman`.
+  - Start: type `foreman` in a folder that holds a factory. It prints the board address and the address Claude Code uses.
+  - The plugin looks at port 4747.
+  - After it starts the Foreman tools appear; if they do not, reconnect the plugin's server with `/mcp`.
+  - Claude may run the brew command and start `foreman` for the person, after asking them and never without asking. If the current folder holds no factory, ask which folder does and start it there.
+- `plugin/` then holds exactly `.claude-plugin/plugin.json`, `.mcp.json` and `skills/setup/SKILL.md`. The first two are not changed.
+- `.claude-plugin/marketplace.json`: deleted, and so is the then empty `.claude-plugin` folder at the repo root.
+- `README.md`: the two commands become `/plugin marketplace add Code-My-Spec/plugins` and `/plugin install foreman@codemyspec`. Nothing else in it changes.
+
+## Data
+
+Nothing is kept.
+
+## Pages
+
+None.
+
+## Stages
+
+| Stage | Where it lives |
+|---|---|
+| plugin-has-setup-skill | `plugin/skills/setup/SKILL.md` frontmatter |
+| setup-says-how-to-install | the skill body |
+| setup-says-how-to-start | the skill body |
+| setup-asks-before-running | the skill body |
+| plugin-holds-pointer-and-setup | `plugin/` is the three files |
+| repo-lists-no-marketplace | no `.claude-plugin/marketplace.json` |
+| readme-adds-from-codemyspec | `README.md` |
+
+## Tests this changes
+
+Two tests of interview-dedd660c ask for what this request takes away, and are the tester's to change or retire: stage 2 (`plugin-holds-nothing-else`, which expects two files in `plugin/`) and stage 5 (`repo-is-a-marketplace`, which expects `.claude-plugin/marketplace.json`). Its other four stages still hold.
+
+## Findings
+
+On 2026-12-19 `Code-My-Spec/plugins` did not list `foreman` and `code-my-spec/homebrew-tap` had no foreman formula. The person chose to land with these commands; both are published separately, outside this work. Not tried yet: `claude plugin validate` on the plugin with its skill.
+
+Built: the seven stage tests pass, and the five remaining interview-dedd660c tests pass. `claude plugin validate plugin` passes with a warning (no author) and lists the skill `foreman:setup`. Its plugin directory checks also say a submission to that directory would be refused for having no license; that is not part of this work. Not tried: installing the plugin and seeing Claude use the skill.

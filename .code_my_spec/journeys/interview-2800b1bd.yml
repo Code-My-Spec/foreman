@@ -1,0 +1,53 @@
+title: The plugin helps a person set Foreman up
+slug: interview-2800b1bd
+priority: P1
+after: []
+stages:
+  - id: plugin-has-setup-skill
+    name: The plugin has one skill, setup, for the person with no Foreman tools
+    done_when: >-
+      The plugin in the folder `plugin` has exactly one skill, named `setup`,
+      whose description says it is for when there are no Foreman tools or the
+      person asks how to set Foreman up.
+  - id: setup-says-how-to-install
+    name: The skill says where Foreman runs and how to install it
+    done_when: >-
+      The skill says in a few plain lines that Foreman runs on this machine (a
+      Mac with Apple silicon for now) and is installed with
+      `brew install code-my-spec/tap/foreman`. On any other machine Claude says
+      Foreman does not run there yet, and does not try to install it.
+  - id: setup-says-how-to-start
+    name: The skill says how to start Foreman and get its tools
+    done_when: >-
+      The skill says to type `foreman` in a folder that holds a factory, that
+      this prints the board address and the address Claude Code uses, that the
+      plugin looks at port 4747, and that the Foreman tools then appear, with
+      the plugin's server reconnected with `/mcp` if they do not.
+  - id: setup-asks-before-running
+    name: Claude runs the commands only after asking
+    done_when: >-
+      The skill says Claude may run the brew command and start `foreman` for
+      the person after asking them, and never without asking. When the current
+      folder holds no factory, Claude asks which folder holds it and starts
+      `foreman` there.
+  - id: plugin-holds-pointer-and-setup
+    name: The plugin holds the pointer, its description and the skill
+    done_when: >-
+      The folder `plugin` holds exactly `.claude-plugin/plugin.json`,
+      `.mcp.json` and `skills/setup/SKILL.md`: no copy of Foreman, no program,
+      no factory, and nothing that runs by itself. The description and the
+      server setting are unchanged. This takes the place of the two-file rule
+      of interview-dedd660c.
+  - id: repo-lists-no-marketplace
+    name: The repo is no longer a marketplace
+    done_when: >-
+      The repo has no `.claude-plugin/marketplace.json`. The plugin stays in
+      the folder `plugin`. This takes the place of the marketplace stage of
+      interview-dedd660c.
+  - id: readme-adds-from-codemyspec
+    name: The README adds the plugin from the CodeMySpec marketplace
+    done_when: >-
+      The README says to add the plugin with
+      `/plugin marketplace add Code-My-Spec/plugins` and then
+      `/plugin install foreman@codemyspec`, and no longer names this repo's
+      own marketplace. How to start Foreman and the port 4747 line stay.
