@@ -148,3 +148,12 @@ It needs no settings: it uses the harness installed beside it (or the one on the
 There is one command in the justfile that makes the release build as one folder I can copy somewhere else and run from there: the program and its page files, nothing needed from the checkout.
 
 It must never listen on anything but this machine unless I set that myself.
+
+### Answers, round 1 (interview-7f43417e)
+
+- Is this what you want built? Yes, that is right.
+- What is its usual port? 4747.
+- Where does it keep its own database? A hidden folder .foreman in my home folder.
+- If you type foreman while it is already running, what should happen? Say that Foreman is already running and print its two addresses, without starting another.
+- What should it say when the folder holds no factory? The recommended line is fine: "No factory in this folder: tell Claude which folder to open."
+- Does this work also put the foreman command on your PATH? No, the folder only. Brew will put it on the PATH later.
