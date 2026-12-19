@@ -50,7 +50,7 @@ p { margin: 0.25rem 0; } \
 .back { display: flex; align-items: flex-end; justify-content: center; border: 1px solid var(--arc); \
   border-top: 0; border-radius: 0 0 0.6rem 0.6rem; } \
 .back-word { padding: 0 0.35rem; font-size: 11px; line-height: 1.2; color: var(--muted); background: var(--bg); } \
-.head { padding: 0.5rem 0.5rem 0.25rem; text-align: center; } \
+.head { padding: 0.2rem 0.5rem 0.25rem; text-align: center; } \
 .station { font-size: 13px; font-weight: 600; } \
 .who { font-size: 11px; color: var(--muted); } \
 .fold { font-size: 11px; color: var(--muted); } \
@@ -76,6 +76,13 @@ p { margin: 0.25rem 0; } \
 .waiting .c-state { color: var(--waiting-ink); font-size: 12px; } \
 .done .c-state { color: var(--done-ink); } \
 .stopped .c-state { color: var(--hold-ink); font-weight: 500; text-transform: none; letter-spacing: 0; } \
+.col.compact { gap: 0.2rem; } \
+.card.compact { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; \
+  padding: 0.1rem 0.5rem 0.1rem 0.7rem; line-height: 1.2; white-space: nowrap; overflow: hidden; } \
+.card.compact::before { width: 3px; } \
+.card.waiting.compact { box-shadow: none; } \
+.card.compact .c-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; } \
+.card.compact .c-state, .card.waiting.compact .c-state { margin-top: 0; font-size: 11px; flex: none; } \
 .more { font-size: 11px; color: var(--muted); padding: 0 0.25rem; } \
 .hold { margin-top: 1rem; padding: 0.6rem 0.75rem 0.75rem; border: 1px dashed var(--hold); border-radius: 8px; } \
 .hold-head { display: flex; gap: 0.75rem; align-items: baseline; margin-bottom: 0.5rem; } \
@@ -205,7 +212,7 @@ fn Board(factory: FactoryView) -> Element {
     let head_row = 3 + lanes;
     let card_row = head_row + 1;
     let lane_rows = if lanes > 0 {
-        format!("repeat({lanes}, 1.7rem) ")
+        format!("repeat({lanes}, 1rem) ")
     } else {
         String::new()
     };
@@ -242,9 +249,12 @@ fn Board(factory: FactoryView) -> Element {
                             div { class: "who", "{who}" }
                         }
                     }
-                    div { class: "col", "data-id": "col:{i}", style: "grid-column: {i + 1}; grid-row: {card_row}",
+                    div {
+                        class: if column.compact { "col compact" } else { "col" },
+                        "data-id": "col:{i}",
+                        style: "grid-column: {i + 1}; grid-row: {card_row}",
                         for card in column.cards.iter() {
-                            CardView { card: card.clone() }
+                            CardView { card: card.clone(), compact: column.compact }
                         }
                         if column.more_done > 0 {
                             div { class: "more", "data-id": "more", "{column.more_done} more done" }
@@ -282,8 +292,19 @@ fn Rail(index: usize, column: Column, first: bool, last: bool) -> Element {
 }
 
 #[component]
-fn CardView(card: Card) -> Element {
+fn CardView(card: Card, compact: bool) -> Element {
     let class = format!("card {}", mood_class(card.mood));
+    if compact {
+        let class = format!("{class} compact");
+        return rsx! {
+            div { class: "{class}",
+                span { class: "c-name", "{card.name}" }
+                " "
+                span { class: "c-state", "{card.words}" }
+                " "
+            }
+        };
+    }
     rsx! {
         div { class: "{class}", "data-id": "card:{card.name}",
             span { class: "c-name", "{card.name}" }

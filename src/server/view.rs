@@ -6,7 +6,10 @@ use factory::{Config, Factory, State as WorkState, Traveler};
 use super::folder::{actor, Actor, Opened};
 
 /// How many done works the last column shows; the rest are counted.
-pub const SHOWN_DONE: usize = 5;
+pub const SHOWN_DONE: usize = 3;
+
+/// A column with more cards than this draws every card as one line.
+pub const COMPACT_ABOVE: usize = 5;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Screen {
@@ -41,6 +44,8 @@ pub struct Column {
     pub cards: Vec<Card>,
     /// Done works not shown as a card.
     pub more_done: usize,
+    /// Many cards in this column: each is drawn as one line.
+    pub compact: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -271,6 +276,7 @@ pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
             }
         }
         order_cards(column);
+        column.compact = column.cards.len() > COMPACT_ABOVE;
     }
     FactoryView {
         bands,

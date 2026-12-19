@@ -482,6 +482,15 @@ test('interview-0614dff8: stage 5 send-back-run', async () => {
       intervals: [300, 500, 1000],
     })
     .toContain('link check failed');
+  // The step is the owner's again only once the factory has put it back in her hands: what waits on the
+  // owner lists jade again, after the failed push.
+  await expect
+    .poll(async () => (await say('waiting')).toLowerCase(), {
+      message: 'the step of jade is open again for the owner',
+      timeout: 30_000,
+      intervals: [300, 500, 1000],
+    })
+    .toContain('jade');
   await until(
     'jade',
     (c) => waitsOnMaya(c) && atStation('jade', 'reviewing')(c),

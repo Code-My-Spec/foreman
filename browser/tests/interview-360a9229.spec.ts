@@ -270,6 +270,28 @@ function snapshot(dir: string): Record<string, string> {
 }
 
 // What the factory keeps of each work, as the factory itself says it.
+// The factory moves a finished work on to the next station a moment after the board already shows it
+// done. "Nothing on the board changes a work" is only checkable once the factory has stopped moving
+// them: wait until the works have not changed for several seconds.
+async function settled(dir: string): Promise<string> {
+  let last = '';
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await travelers(dir);
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since >= 4_000;
+      },
+      { message: 'the factory has stopped moving the works', timeout: 60_000, intervals: [500] },
+    )
+    .toBe(true);
+  return last;
+}
+
 async function travelers(dir: string): Promise<string> {
   const port = fs.readFileSync(path.join(dir, 'plant.db.port'), 'utf8').trim();
   const r = await fetch(`http://127.0.0.1:${port}/travelers`);
@@ -457,7 +479,7 @@ test('interview-360a9229: stage 2 work-cards', async () => {
     expect(mike.sig, 'a card waiting on a person looks unlike one working').not.toBe(slow.sig);
     expect(mike.sig).toBe(bravo.sig);
 
-    // Seven works are done. The done ones go to the last column: the latest five, and a count of the rest.
+    // Seven works are done. The done ones go to the last column: the latest three, and a count of the rest.
     const seven = ['ant', 'bee', 'cat', 'dog', 'eel', 'fox', 'gnu'];
     for (const n of seven) {
       await say('order_work', { kind: 'post', name: n, about: 'to be done' });
@@ -474,16 +496,17 @@ test('interview-360a9229: stage 2 work-cards', async () => {
         { message: 'gnu is done', timeout: 60_000, intervals: [500, 1000] },
       )
       .toBe('done');
-    const shown = ['cat', 'dog', 'eel', 'fox', 'gnu'];
+    const shown = ['eel', 'fox', 'gnu'];
     const done = await cards(Object.fromEntries([...seven].map((n) => [n, ['post']])));
     for (const n of shown) {
       const k = done[n];
-      expect(k, `${n}, one of the latest five, is a card`).not.toBeNull();
+      expect(k, `${n}, one of the latest three, is a card`).not.toBeNull();
       expect(stateOf(k!), `${n} says done`).toBe('done');
       expect(columnOf(k!, st), `${n} is in the last column`).toBe('published');
     }
-    expect(done.ant, 'ant, older than the latest five, is not shown').toBeNull();
-    expect(done.bee, 'bee, older than the latest five, is not shown').toBeNull();
+    for (const n of ['ant', 'bee', 'cat', 'dog']) {
+      expect(done[n], `${n}, older than the latest three, is not shown`).toBeNull();
+    }
     for (let i = 1; i < shown.length; i++) {
       expect(done[shown[i]]!.top, `${shown[i]} comes after ${shown[i - 1]}, oldest first`).toBeGreaterThan(done[shown[i - 1]]!.top);
     }
@@ -492,18 +515,18 @@ test('interview-360a9229: stage 2 work-cards', async () => {
     const waitingColours = new Set(mike.look);
     expect(done.gnu!.look.some((l) => !waitingColours.has(l)), 'done has a colour of its own').toBe(true);
     // A count says how many more there are.
-    const countLoc = page.getByText(/(^|\D)2(\D|$)/);
+    const countLoc = page.getByText(/(^|\D)4(\D|$)/);
     let counted = false;
     for (const l of await countLoc.all()) {
       const b = await l.boundingBox();
       if (b && Math.abs(cx(b) - cx(st.published)) <= half(st, 'published', names)) counted = true;
     }
-    expect(counted, 'the last column says 2 more are done').toBe(true);
+    expect(counted, 'the last column says 4 more are done').toBe(true);
 
     // Nothing on the board changes a work: it has no control, and clicking a card changes nothing.
     await screen();
     await noControls();
-    const kept = await travelers(dir);
+    const kept = await settled(dir);
     for (const k of Object.values(await cards({ slow: ['post'], mike: ['memo'], bravo: ['post'], gnu: ['post'] }))) {
       await page.mouse.click((k!.left + k!.right) / 2, (k!.top + k!.bottom) / 2);
     }
@@ -607,13 +630,14 @@ test('interview-360a9229: stage 4 hold-and-crowd', async () => {
     expect(s.body, `the page does not scroll sideways ${at}`).toBeLessThanOrEqual(s.client);
 
     // Eight works waiting at one station stack in that column, each card readable.
-    const c = await cards(Object.fromEntries(eight.map((n) => [n, ['post']])));
+    // More than five cards in a column are one line each, with no kind: a card is what holds the name and the word waiting.
+    const c = await cards(Object.fromEntries(eight.map((n) => [n, ['waiting']])));
     let last: Card | null = null;
     for (const n of eight) {
       const k = c[n];
       expect(k, `${n} is a card ${at}`).not.toBeNull();
       expect(columnOf(k!, st), `${n} is in the column of reviewing ${at}`).toBe('reviewing');
-      expect(k!.text, `${n} says who it waits on ${at}`).toContain('waiting on maya');
+      expect(k!.text, `${n} says it is waiting ${at}`).toContain('waiting');
       expect(k!.height, `${n} can be read ${at}`).toBeGreaterThan(14);
       expect(k!.clipped, `${n} is not cut off ${at}`).toBe(false);
       expect(k!.fits, `${n} is inside the window ${at}`).toBe(true);

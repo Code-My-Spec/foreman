@@ -134,6 +134,28 @@ function snapshot(dir: string): Record<string, string> {
   return out;
 }
 
+// The factory moves a finished work on to the next station a moment after the board already shows it
+// done. "Nothing on the board changes a work" is only checkable once the factory has stopped moving
+// them: wait until the works have not changed for several seconds.
+async function settled(dir: string): Promise<string> {
+  let last = '';
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await travelers(dir);
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since >= 4_000;
+      },
+      { message: 'the factory has stopped moving the works', timeout: 60_000, intervals: [500] },
+    )
+    .toBe(true);
+  return last;
+}
+
 async function travelers(dir: string): Promise<string> {
   const port = fs.readFileSync(path.join(dir, 'plant.db.port'), 'utf8').trim();
   const r = await fetch(`http://127.0.0.1:${port}/travelers`);
@@ -254,17 +276,18 @@ test('interview-cd056da3: stage 1 arrived-is-done', async () => {
     const text = await screen();
     expect(text, 'no work says queued').not.toMatch(/\bqueued\b/);
 
-    // The latest five of the works that arrived say done, in the last column.
+    // The latest three of the works that arrived say done, in the last column.
     const all = await cards(['slow', ...seven], 'post');
-    const shown = ['cat', 'dog', 'eel', 'fox', 'gnu'];
+    const shown = ['eel', 'fox', 'gnu'];
     for (const n of shown) {
       const k = all[n];
-      expect(k, `${n}, one of the latest five, is a card`).not.toBeNull();
+      expect(k, `${n}, one of the latest three, is a card`).not.toBeNull();
       expect(stateOf(k!), `${n} says done`).toBe('done');
       expect(columnOf(k!, st), `${n} is at measured`).toBe('measured');
     }
-    expect(all.ant, 'ant, older than the latest five, is not shown').toBeNull();
-    expect(all.bee, 'bee, older than the latest five, is not shown').toBeNull();
+    for (const n of ['ant', 'bee', 'cat', 'dog']) {
+      expect(all[n], `${n}, older than the latest three, is not shown`).toBeNull();
+    }
     const slow = all.slow!;
     expect(stateOf(slow), 'a work at a station with a step to run does not say done').toBe('working');
     expect(all.gnu!.sig, 'a done card looks unlike one working').not.toBe(slow.sig);
@@ -274,15 +297,15 @@ test('interview-cd056da3: stage 1 arrived-is-done', async () => {
     // A count says how many more there are.
     let counted = false;
     const half = Math.abs(cx(st.measured) - cx(st.making)) / 2;
-    for (const l of await page.getByText(/(^|\D)2(\D|$)/).all()) {
+    for (const l of await page.getByText(/(^|\D)4(\D|$)/).all()) {
       const b = await l.boundingBox();
       if (b && Math.abs(cx(b) - cx(st.measured)) <= half) counted = true;
     }
-    expect(counted, 'the last column says 2 more are done').toBe(true);
+    expect(counted, 'the last column says 4 more are done').toBe(true);
 
     // Nothing on the board changes a work.
     await noControls();
-    const kept = await travelers(dir);
+    const kept = await settled(dir);
     for (const k of Object.values(all)) {
       if (k) await page.mouse.click((k.left + k.right) / 2, (k.top + k.bottom) / 2);
     }
@@ -385,7 +408,7 @@ test('interview-cd056da3: stage 2 cards-first', async () => {
 
     // The board still has nothing that changes anything.
     await noControls();
-    const kept = await travelers(dir);
+    const kept = await settled(dir);
     await screen();
     expect(await travelers(dir), 'looking at the board changes no work').toBe(kept);
     expect(snapshot(dir), 'nothing in the folder is rewritten').toEqual(before);

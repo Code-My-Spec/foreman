@@ -106,6 +106,24 @@ I opened my real marketing factory on the new board. Two things are wrong.
 - Where should the steps go? Folded away, shown only if you ask. I looked at the board and asked what the list of words was, so they should not show until I open a station.
 - Should a station with nothing to run always count its works as done? Yes, only at a station with nothing to run.
 
+## interview-5f53a4f7
+
+Three small things on the board, from looking at my real factory on it.
+
+1. Finished work: show only the latest three, then the count of the rest. Five is more than I need.
+
+2. A station with many works waiting (my publish station has sixteen) runs off the bottom of the window and pushes the hold out of sight. When a column has more than a few cards, make the cards compact, one line each with the name and the state colour, so sixteen fit in about the room five take now. Waiting-on-a-person cards are never hidden behind a count.
+
+3. The send-back marks take a tall band between the rail and the station names. Make that band as short as it can be and still be readable.
+
+Also: when I open a station's steps, they must stay open when the board refreshes itself.
+
+### Answers, round 1 (interview-5f53a4f7)
+
+- Is this what you want built? Yes, that is right, except drop the line about a station staying open when the board refreshes: my other request stops the page reloading at all.
+- How many cards in a column before they turn compact? More than five.
+- In a crowded column, should a card waiting on a person stay full size? One line like the rest, but first and in the person colour. My sixteen at publish are all waiting on me, so full size would fix nothing.
+
 ## interview-ae1e1f73
 
 The board reloads the whole page every four seconds. That should not be. The page must never reload itself. When something on the line changes, a work moves, starts waiting, finishes, goes to the hold, only that part of the board changes, in place, without a flicker, and my scroll position and anything I opened stay as they were. When nothing changes, nothing on the page happens. I should still see a change within a few seconds of it happening.
