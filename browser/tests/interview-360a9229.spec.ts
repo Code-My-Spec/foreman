@@ -270,6 +270,28 @@ function snapshot(dir: string): Record<string, string> {
 }
 
 // What the factory keeps of each work, as the factory itself says it.
+// The factory moves a finished work on to the next station a moment after the board already shows it
+// done. "Nothing on the board changes a work" is only checkable once the factory has stopped moving
+// them: wait until the works have not changed for several seconds.
+async function settled(dir: string): Promise<string> {
+  let last = '';
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await travelers(dir);
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since >= 4_000;
+      },
+      { message: 'the factory has stopped moving the works', timeout: 60_000, intervals: [500] },
+    )
+    .toBe(true);
+  return last;
+}
+
 async function travelers(dir: string): Promise<string> {
   const port = fs.readFileSync(path.join(dir, 'plant.db.port'), 'utf8').trim();
   const r = await fetch(`http://127.0.0.1:${port}/travelers`);
@@ -504,7 +526,7 @@ test('interview-360a9229: stage 2 work-cards', async () => {
     // Nothing on the board changes a work: it has no control, and clicking a card changes nothing.
     await screen();
     await noControls();
-    const kept = await travelers(dir);
+    const kept = await settled(dir);
     for (const k of Object.values(await cards({ slow: ['post'], mike: ['memo'], bravo: ['post'], gnu: ['post'] }))) {
       await page.mouse.click((k!.left + k!.right) / 2, (k!.top + k!.bottom) / 2);
     }
