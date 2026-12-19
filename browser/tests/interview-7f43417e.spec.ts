@@ -133,12 +133,12 @@ test('interview-7f43417e: stage 1 start-in-folder', async ({ page }) => {
 });
 
 test('interview-7f43417e: stage 2 start-in-other-folder', async ({ page }) => {
-  const here = factoryFolder('here-line');
+  const here = factoryFolder('origin-line');
   const there = factoryFolder('there-line');
   const s = foreman({ cwd: here, args: [there] });
   const a = await addresses(s);
   await board(page, a.board, 'there-line');
-  expect(await boardText(page, a.board), "not the line of the folder it was run from").not.toContain('here-line');
+  expect(await boardText(page, a.board), "not the line of the folder it was run from").not.toContain('origin-line');
 });
 
 test('interview-7f43417e: stage 3 no-factory-says-so', async ({ page }) => {
