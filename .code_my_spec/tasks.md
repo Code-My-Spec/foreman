@@ -65,3 +65,15 @@ Journey: `interview-cd056da3`, 2 stages, 4 tasks. The tests are in `browser/test
 - [ ] T504 [interview-cd056da3] Run the tests, nextest, fmt and clippy; try the board by hand with fifteen works at one station where nothing runs and a station with ten steps, at 1024 and 1280 px, light and dark; restore `assets/tailwind.css` (stages 1 arrived-is-done, 2 cards-first)
 
 Passing the two stage tests is the work.
+
+## interview-5f53a4f7
+
+Journey: `interview-5f53a4f7`, 3 stages, 5 tasks. The tests are in `browser/tests/interview-5f53a4f7.spec.ts` and `tests/journeys/interview_5f53a4f7.rs`. Numbering carries on at T601. A change to the board of interview-360a9229 and interview-cd056da3: only `view` and `pages` change, and nothing new is kept.
+
+- [ ] T601 [interview-5f53a4f7] `view`: `SHOWN_DONE` from 5 to 3, so the latest three done works are cards and `more_done` counts the rest; no count with three or fewer (`src/server/view.rs`) (stage 1 done-latest-three)
+- [ ] T602 [interview-5f53a4f7] `view`: `Column.compact`, set in `factory` after `order_cards` as more than `COMPACT_ABOVE` (5) cards shown; order unchanged, waiting on a person first, and no card dropped for being compact (`src/server/view.rs`) (stage 2 crowded-compact)
+- [ ] T603 [interview-5f53a4f7] `pages` `CardView`: in a compact column a card is one line, colour bar, name and state word, no kind, ellipsis if long; a waiting card keeps the person colour but no glow; a column of five or fewer is drawn as before; rows tight enough that sixteen take about the room of five full cards; no script, link, form, button or field (`src/server/pages.rs`) (stage 2 crowded-compact)
+- [ ] T604 [interview-5f53a4f7] `pages` `Board`: the send-back lane rows from 1.7rem to the least that still reads (about 1.1rem), the word on one line, no mark on another, station names right under the band (`src/server/pages.rs`) (stage 3 send-back-band-short)
+- [ ] T605 [interview-5f53a4f7] Run the tests, nextest, fmt and clippy; try the board by hand with sixteen works waiting on one person at one station, two and three send-back lanes, at 1024 and 1280 px, light and dark; restore `assets/tailwind.css`; write Findings in plan.md (stages 1–3)
+
+Passing the three stage tests is the work. The tester moves older tests that count five done cards (interview-cd056da3 stage 1).
