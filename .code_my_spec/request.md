@@ -136,3 +136,15 @@ This replaces the "steps stay open when the board refreshes" part of my last req
 - How soon after something changes should you see it? Within about 2 seconds.
 - If the board loses touch with Foreman, what should you see? A small quiet note that the board is not up to date, gone when it reconnects.
 - May the board quietly fetch fresh information by itself? Yes, as long as it only reads.
+
+## interview-7f43417e
+
+I want to install Foreman on my Mac and start it with one command. Today it only runs from a debug build, with four settings typed by hand (where the harness is, where its database is, the port, where its page files are).
+
+What I want: after install, I type `foreman` in a folder that holds a factory, and it starts on this machine only (127.0.0.1), opens that folder, and prints the address of the board and the address Claude Code connects to. `foreman <folder>` does the same for another folder. With no factory in the folder it still starts and says so.
+
+It needs no settings: it uses the harness installed beside it (or the one on the PATH), keeps its own database in a folder of its own under my home folder, picks a free port if its usual one is taken, and finds its page files where it was installed. The settings that exist today keep working for the tests.
+
+There is one command in the justfile that makes the release build as one folder I can copy somewhere else and run from there: the program and its page files, nothing needed from the checkout.
+
+It must never listen on anything but this machine unless I set that myself.

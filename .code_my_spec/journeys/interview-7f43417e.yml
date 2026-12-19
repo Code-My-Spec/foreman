@@ -1,0 +1,56 @@
+title: Foreman starts with one command on my Mac
+slug: interview-7f43417e
+priority: P1
+after: []
+stages:
+  - id: start-in-folder
+    name: Typing foreman in a folder that holds a factory starts it there
+    done_when: >-
+      Running `foreman` with no settings in a folder that holds a factory
+      starts Foreman, opens that folder, and prints the address of the board
+      and the address Claude Code connects to; the board at the printed
+      address shows that folder's line; the printed addresses are on this
+      machine only (127.0.0.1).
+  - id: start-in-other-folder
+    name: foreman with a folder opens that folder
+    done_when: >-
+      Running `foreman <folder>` from anywhere does the same for that
+      folder: it opens it and prints the address of the board and the address
+      Claude Code connects to, and the board shows that folder's line, not
+      the one it was run from.
+  - id: no-factory-says-so
+    name: A folder with no factory still starts and says so
+    done_when: >-
+      Running `foreman` in a folder that holds no factory still starts and
+      prints the same two addresses, and says in words that the folder holds
+      no factory; the board at the printed address opens and says that no
+      folder is open; it does not stop with an error.
+  - id: needs-no-settings
+    name: It needs no settings to find what it needs
+    done_when: >-
+      With none of the four settings given (harness, database, port, page
+      files), Foreman uses the harness installed beside it, or else the one
+      on the PATH; keeps its own database in a folder of its own under the
+      home folder, and a second start keeps what the first kept; finds its
+      page files where it was installed, so the board page loads from any
+      folder it is run in; and when its usual port is taken it picks a free
+      one and prints that address, not the usual one.
+  - id: settings-still-work
+    name: The settings that exist today still win
+    done_when: >-
+      When the harness, database, port or page-files setting is given as it
+      is today, Foreman uses it and not its own choice, so the walks that
+      start it that way keep working.
+  - id: this-machine-only
+    name: It never listens on anything but this machine
+    done_when: >-
+      Started with no settings, Foreman listens on 127.0.0.1 only and is
+      refused on any other address of the machine; it listens elsewhere
+      only when the person sets the address themselves.
+  - id: release-folder
+    name: One command makes a folder that runs from anywhere
+    done_when: >-
+      One command in the justfile makes the release build as one folder that
+      holds the program and its page files and nothing else is needed from
+      the checkout; copied to another place, `foreman` from that copy starts
+      and shows its board, with the checkout out of reach.
