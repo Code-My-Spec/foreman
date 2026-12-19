@@ -5,6 +5,7 @@ pub mod folder;
 #[cfg(debug_assertions)]
 pub mod givens;
 pub mod health;
+pub mod launch;
 pub mod mcp;
 pub mod pages;
 pub mod plant;
@@ -149,17 +150,38 @@ fn stop_with_signals() {
             _ = int.recv() => {}
         }
         desk::close();
+        launch::forget();
         std::process::exit(0);
     });
 }
 
-/// Migrates, then serves on `IP` and `PORT`.
+/// Settles what the person did not (see `launch`), migrates, opens the folder,
+/// then serves on `IP` and `PORT`.
 pub fn run() {
-    dioxus::serve(|| async move {
-        stop_with_signals();
-        let db = connect().await?;
-        MIGRATOR.run(&db).await?;
-        desk::reopen(&db).await;
-        router(db).await
+    let start = match launch::settle() {
+        Ok(Some(start)) => start,
+        Ok(None) => return,
+        Err(why) => {
+            eprintln!("foreman: {why}");
+            std::process::exit(1);
+        }
+    };
+    dioxus::serve(move || {
+        let start = start.clone();
+        async move {
+            stop_with_signals();
+            let db = connect().await?;
+            MIGRATOR.run(&db).await?;
+            match &start.folder {
+                Some(folder) => {
+                    if let Err(e) = desk::open_folder(&db, &folder.to_string_lossy()).await {
+                        eprintln!("foreman: {e}");
+                    }
+                }
+                None if start.reopen => desk::reopen(&db).await,
+                None => {}
+            }
+            router(db).await
+        }
     });
 }
