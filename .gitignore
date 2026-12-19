@@ -9,3 +9,5 @@ browser/test-results/
 .walk-server-*.log
 # This copy's development database
 foreman.db*
+# The release folder `just release` makes
+dist/

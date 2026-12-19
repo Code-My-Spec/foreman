@@ -113,6 +113,26 @@ walk *args: walk-build
 harness:
     [ -x target/harness/bin/harness ] || cargo install --git https://github.com/Code-My-Spec/factory --rev 8ae55398b6636016e42fa58174f99fe666560528 --locked --root target/harness harness
 
+# One folder that runs from anywhere: `dist/foreman/` holds the program
+# (`foreman`), its page files (`public/`) and the factory's harness, and nothing
+# in it points at this checkout. Copy it where you like and run `foreman` there.
+# It does not put `foreman` on the PATH.
+release: dx harness
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{dx}} bundle --web --release
+    built="${CARGO_TARGET_DIR:-target}/dx/foreman/release/web"
+    rm -rf dist/foreman
+    mkdir -p dist/foreman
+    cp "$built/server" dist/foreman/foreman
+    cp -R "$built/public" dist/foreman/public
+    cp target/harness/bin/harness dist/foreman/harness
+    if [ "$(uname)" = Darwin ]; then
+        codesign --force -s - dist/foreman/foreman
+        codesign --force -s - dist/foreman/harness
+    fi
+    echo "made dist/foreman: run dist/foreman/foreman in a folder that holds a factory"
+
 # What a walk needs: Playwright and its browser, the harness, and the app as built.
 walk-build: dx harness
     [ -d browser/node_modules ] || npm ci --prefix browser --silent

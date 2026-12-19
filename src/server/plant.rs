@@ -39,19 +39,32 @@ impl Drop for Plant {
     }
 }
 
-/// The harness program: `HARNESS`, else where the folder's `./up` looks.
+/// The harness program: `HARNESS` when it is given, else the one installed
+/// beside Foreman, else the one on the `PATH`, else where the folder's `./up`
+/// looks.
 fn harness(dir: &Path) -> Result<PathBuf> {
-    let program = std::env::var_os("HARNESS").map_or_else(
-        || dir.join("../factory/target/release/harness"),
-        PathBuf::from,
-    );
-    if program.is_file() {
-        Ok(program)
-    } else {
-        refuse(&format!(
-            "the factory's harness program is not at {}: set HARNESS to it, or run `just harness`",
-            program.display()
-        ))
+    if let Some(given) = std::env::var_os("HARNESS") {
+        let program = PathBuf::from(given);
+        return if program.is_file() {
+            Ok(program)
+        } else {
+            refuse(&format!(
+                "the harness program HARNESS names is not at {}",
+                program.display()
+            ))
+        };
+    }
+    let mut places: Vec<PathBuf> = vec![];
+    places.extend(super::launch::beside().map(|d| d.join("harness")));
+    if let Some(path) = std::env::var_os("PATH") {
+        places.extend(std::env::split_paths(&path).map(|d| d.join("harness")));
+    }
+    places.push(dir.join("../factory/target/release/harness"));
+    match places.into_iter().find(|p| p.is_file()) {
+        Some(program) => Ok(program),
+        None => refuse(
+            "the factory's harness program is not beside Foreman, not on the PATH and not in ../factory: set HARNESS to it, or run `just harness`",
+        ),
     }
 }
 

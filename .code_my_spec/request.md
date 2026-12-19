@@ -137,6 +137,27 @@ This replaces the "steps stay open when the board refreshes" part of my last req
 - If the board loses touch with Foreman, what should you see? A small quiet note that the board is not up to date, gone when it reconnects.
 - May the board quietly fetch fresh information by itself? Yes, as long as it only reads.
 
+## interview-7f43417e
+
+I want to install Foreman on my Mac and start it with one command. Today it only runs from a debug build, with four settings typed by hand (where the harness is, where its database is, the port, where its page files are).
+
+What I want: after install, I type `foreman` in a folder that holds a factory, and it starts on this machine only (127.0.0.1), opens that folder, and prints the address of the board and the address Claude Code connects to. `foreman <folder>` does the same for another folder. With no factory in the folder it still starts and says so.
+
+It needs no settings: it uses the harness installed beside it (or the one on the PATH), keeps its own database in a folder of its own under my home folder, picks a free port if its usual one is taken, and finds its page files where it was installed. The settings that exist today keep working for the tests.
+
+There is one command in the justfile that makes the release build as one folder I can copy somewhere else and run from there: the program and its page files, nothing needed from the checkout.
+
+It must never listen on anything but this machine unless I set that myself.
+
+### Answers, round 1 (interview-7f43417e)
+
+- Is this what you want built? Yes, that is right.
+- What is its usual port? 4747.
+- Where does it keep its own database? A hidden folder .foreman in my home folder.
+- If you type foreman while it is already running, what should happen? Say that Foreman is already running and print its two addresses, without starting another.
+- What should it say when the folder holds no factory? The recommended line is fine: "No factory in this folder: tell Claude which folder to open."
+- Does this work also put the foreman command on your PATH? No, the folder only. Brew will put it on the PATH later.
+
 ## interview-6aa71f6c
 
 On the board, when a station is crowded and its cards become one line each, the name of the work is cut to its first letter. With eight stations on a 1280 wide screen, the sixteen works waiting at one station read "o", "b", "b", "s"... beside "WAITING ON JOHN", so I cannot tell which work is which. I want to be able to read the name of each work in a crowded station. The state can give up room for it: when every one-line card in a station says the same thing, I do not need it repeated in full on every line. Hovering a line should show the full name.
