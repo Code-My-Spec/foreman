@@ -527,3 +527,57 @@ None of the older journeys read the steps on the screen since they moved to `sho
 ## Findings
 
 Not tried yet. To try by the builder: the owner's marketing factory (fifteen works at `measured`, an edit station with ten steps), light and dark, 1024 and 1280 px; and whether the refresh closing an open station is a nuisance.
+
+---
+
+# interview-ae1e1f73: the board changes in place and never reloads itself
+
+A change to the board built in interview-360a9229 and shaped by interview-cd056da3. Same stack, same modules, no new data. Three stages: never-reloads, changes-in-place, out-of-touch. Only `src/server/pages.rs` and `src/server/mod.rs` change; `view`, `desk`, `mcp`, `plant`, `folder` and `store` do not.
+
+## Stack
+
+Unchanged (Rust, Dioxus SSR, Playwright through `just walk-run`; no stage depends on the date). What changes is how the page keeps current.
+
+- The `<meta http-equiv="refresh">` is taken out. Nothing reloads the page, ever.
+- One small inline `<script>` is added, and it only reads: it asks `GET /screen/board` and puts the answer into the page. It sends nothing and writes nothing. The board still has no button, field, form or link. The owner allowed quietly fetching fresh information as long as it only reads. The content policy (`content_from` in `mod.rs`) already allows an inline script and `connect-src 'self'`, so no header changes.
+- How it asks: every second, `fetch('/screen/board', {cache: 'no-store'})` with the last tag in `If-None-Match`. One second keeps a change in view within about 2 seconds. A `304` means nothing changed, and then nothing at all happens on the page. The script waits while the page is hidden and asks at once when it is shown again.
+- Why not a socket or event stream: a plain read needs nothing kept open, works in whatever frame the chat gives the page, and is the same on loss of touch and its return.
+
+## Structure
+
+`view` is untouched: the board is still made from the harness's `/config` and `/travelers` each time it is asked for, and the rules stay there once.
+
+1. **`pages`** (`pages.rs`):
+   - `Page` draws the shell once: head (no refresh), `h1`, a quiet note element `#stale` (hidden, text "Not up to date"), then `<div id="board">` holding `Board`, then the script.
+   - `Board` and its parts gain a `data-id` on each unit the script may replace on its own: each card (`card:<name>`), each column's list of cards (`cards:<station>`), each station's head, each station's steps `<details>` (`steps:<station>`), the rail, the bands, the hold panel. An id is the thing's own name, so it is the same on every draw.
+   - `board()` is `GET /screen/board`: the same `Board` HTML alone (no html or head), with `ETag` (a hash of the HTML) and `Cache-Control: no-cache`. It answers `304` when `If-None-Match` equals the tag. With no folder open it answers the empty-screen words, the same way. `screen()` is the shell plus that same HTML, so the two never differ.
+   - The script (a `const WATCH` string) does only this: fetch; on 200, parse the fragment and reconcile by `data-id`: a unit with the same id and the same HTML is left alone (not touched, not re-created); one that differs is replaced; a card or column list gains, loses or moves only the cards that were added, removed or moved. A station's `<details>` is replaced only if its steps changed, and then its `open` is carried over. The scroll position is never set (nothing is replaced wholesale, and the page is never navigated). On a failed fetch it shows `#stale` and touches nothing else; on the next good answer it hides `#stale` and reconciles to the line as it is now.
+   - Still no button, input, form, link; the one script only calls `GET`.
+2. **`mod`** (`mod.rs`): one more route, `.route("/screen/board", get(pages::board))`.
+3. Everything else unchanged.
+
+## Data
+
+Nothing new is kept. No table, no migration. The tag is computed from the HTML on each ask and kept nowhere.
+
+## Pages
+
+- `GET /screen`: the page, drawn once; it is never asked for again by the page itself.
+- `GET /screen/board`: the board's HTML for the script (read only, `ETag`, `304`).
+- `ui://foreman/screen`: the same page as `/screen`.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| never-reloads | `pages::Page` without the meta refresh; the script asks, gets `304`, and does nothing; `data-id` units untouched when unchanged; opened `<details>` and scroll never touched |
+| changes-in-place | `GET /screen/board` (`pages::board`) made by `view::factory` each time; the script's reconcile by `data-id` replaces only the card, column list, count, rail or hold that differs; one-second ask |
+| out-of-touch | `#stale` shown on a failed ask, cards left as they were; hidden and reconciled on the next good answer; no reload |
+
+## Tests this changes
+
+Earlier journeys' tests that look for the meta refresh or for "no script" on the screen (360a9229 board-stays-current) are the tester's to move: the rule that stays is that nothing on the screen can change anything (no button, field, form or link, and the script only reads). The rule "the open station closes on refresh" (cd056da3) no longer holds and no test should depend on it.
+
+## Findings
+
+Not tried yet. To try by the builder: whether the chat's frame runs the page's script (if it does not, the page is as drawn and the `#stale` note cannot show); that a one-second `304` read is quiet on the owner's marketing factory (fifteen works at `measured`); light and dark; 1024 and 1280 px.
