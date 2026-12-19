@@ -262,6 +262,14 @@ pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
         }
     }
     for column in &mut columns {
+        // At a station where nothing runs and nobody works, a work that has
+        // arrived has nothing left to wait for: it is done.
+        if column.steps.is_empty() && column.who.is_none() {
+            for card in column.cards.iter_mut().filter(|c| c.mood == Mood::Queued) {
+                card.mood = Mood::Done;
+                card.words = "done".to_string();
+            }
+        }
         order_cards(column);
     }
     FactoryView {

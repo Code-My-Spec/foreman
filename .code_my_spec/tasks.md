@@ -59,9 +59,9 @@ Passing the five stage tests is the work.
 
 Journey: `interview-cd056da3`, 2 stages, 4 tasks. The tests are in `browser/tests/interview-cd056da3.spec.ts` and `tests/journeys/interview_cd056da3.rs`. Numbering carries on at T501. A change to the board of interview-360a9229: only `view` and `pages` change, and nothing new is kept.
 
-- [ ] T501 [interview-cd056da3] `view::factory`: after the cards are placed and before `order_cards`, a card that is `Queued` in a column with no steps and nobody who does it becomes `Mood::Done` with the word `done`; a queued card at a station that has a step or a person stays queued (`src/server/view.rs`) (stage 1 arrived-is-done)
-- [ ] T502 [interview-cd056da3] `view::order_cards`: check that these cards are counted with the done ones, the latest five shown and `more_done` counting the rest (`src/server/view.rs`) (stage 1 arrived-is-done)
-- [ ] T503 [interview-cd056da3] `pages` `ColumnView`: take the steps out of the station head so the head holds the station name and who does it only; below the cards put a closed native `<details>` with a short `<summary>` ("steps" and their number) holding the steps in the light style; none for a station with no steps; no script, link, form, button or field (`src/server/pages.rs`) (stage 2 cards-first)
+- [X] T501 [interview-cd056da3] `view::factory`: after the cards are placed and before `order_cards`, a card that is `Queued` in a column with no steps and nobody who does it becomes `Mood::Done` with the word `done`; a queued card at a station that has a step or a person stays queued (`src/server/view.rs`) (stage 1 arrived-is-done)
+- [X] T502 [interview-cd056da3] `view::order_cards`: check that these cards are counted with the done ones, the latest five shown and `more_done` counting the rest (`src/server/view.rs`) (stage 1 arrived-is-done)
+- [X] T503 [interview-cd056da3] `pages` `ColumnView`: take the steps out of the station head so the head holds the station name and who does it only; below the cards put a closed native `<details>` with a short `<summary>` ("steps" and their number) holding the steps in the light style; none for a station with no steps; no script, link, form, button or field (`src/server/pages.rs`) (stage 2 cards-first)
 - [ ] T504 [interview-cd056da3] Run the tests, nextest, fmt and clippy; try the board by hand with fifteen works at one station where nothing runs and a station with ten steps, at 1024 and 1280 px, light and dark; restore `assets/tailwind.css` (stages 1 arrived-is-done, 2 cards-first)
 
 Passing the two stage tests is the work.

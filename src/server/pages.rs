@@ -50,6 +50,8 @@ p { margin: 0.25rem 0; } \
 .head { padding: 0.5rem 0.5rem 0.25rem; text-align: center; } \
 .station { font-size: 13px; font-weight: 600; } \
 .who { font-size: 11px; color: var(--muted); } \
+.fold { font-size: 11px; color: var(--muted); } \
+.fold summary { cursor: pointer; } \
 .steps { margin-top: 0.3rem; font-size: 11px; color: var(--muted); } \
 .col { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.25rem 0.4rem 0.5rem; min-width: 0; } \
 .card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; \
@@ -184,9 +186,6 @@ fn Board(factory: FactoryView) -> Element {
                         if let Some(who) = &column.who {
                             div { class: "who", "{who}" }
                         }
-                        for step in column.steps.iter() {
-                            div { class: "steps", "{step}" }
-                        }
                     }
                     div { class: "col", style: "grid-column: {i + 1}; grid-row: {card_row}",
                         for card in column.cards.iter() {
@@ -194,6 +193,14 @@ fn Board(factory: FactoryView) -> Element {
                         }
                         if column.more_done > 0 {
                             div { class: "more", "{column.more_done} more done" }
+                        }
+                        if !column.steps.is_empty() {
+                            details { class: "fold",
+                                summary { "steps {column.steps.len()}" }
+                                for step in column.steps.iter() {
+                                    div { class: "steps", "{step}" }
+                                }
+                            }
                         }
                     }
                 }
