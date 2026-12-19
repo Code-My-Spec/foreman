@@ -123,3 +123,16 @@ Also: when I open a station's steps, they must stay open when the board refreshe
 - Is this what you want built? Yes, that is right, except drop the line about a station staying open when the board refreshes: my other request stops the page reloading at all.
 - How many cards in a column before they turn compact? More than five.
 - In a crowded column, should a card waiting on a person stay full size? One line like the rest, but first and in the person colour. My sixteen at publish are all waiting on me, so full size would fix nothing.
+
+## interview-ae1e1f73
+
+The board reloads the whole page every four seconds. That should not be. The page must never reload itself. When something on the line changes, a work moves, starts waiting, finishes, goes to the hold, only that part of the board changes, in place, without a flicker, and my scroll position and anything I opened stay as they were. When nothing changes, nothing on the page happens. I should still see a change within a few seconds of it happening.
+
+This replaces the "steps stay open when the board refreshes" part of my last request: with no reload there is nothing to survive.
+
+### Answers, round 1 (interview-ae1e1f73)
+
+- Is this what you want built? Yes, that is right.
+- How soon after something changes should you see it? Within about 2 seconds.
+- If the board loses touch with Foreman, what should you see? A small quiet note that the board is not up to date, gone when it reconnects.
+- May the board quietly fetch fresh information by itself? Yes, as long as it only reads.
