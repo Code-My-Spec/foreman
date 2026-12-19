@@ -265,11 +265,15 @@ test('interview-5f53a4f7: stage 1 done-latest-three', async () => {
       async () => {
         await screen();
         const c = await cards(seven, 'post');
-        return c.gnu && stateOf(c.gnu) === 'done' ? 'gnu is done' : 'not yet';
+        // All seven have settled at measured, in the factory's own account, and the latest three say done.
+        // The count of the rest standing at 4 means all seven are done and in the last column.
+        const settled = await countsIn(await boxes(names), /(^|\D)4(\D|$)/);
+        const latest = ['eel', 'fox', 'gnu'].every((n) => c[n] && stateOf(c[n]!) === 'done');
+        return settled && latest ? 'all seven have arrived' : 'not yet';
       },
-      { message: 'the latest finished work has arrived', timeout: 60_000, intervals: [500, 1000] },
+      { message: 'all seven works have arrived at measured', timeout: 60_000, intervals: [500, 1000] },
     )
-    .toBe('gnu is done');
+    .toBe('all seven have arrived');
   st = await boxes(names);
   const all = await cards(seven, 'post');
   for (const n of ['eel', 'fox', 'gnu']) {
