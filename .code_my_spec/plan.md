@@ -754,3 +754,26 @@ None. `/mcp` already exists and is not changed.
 ## Findings
 
 Not tried yet. To try by the builder: that `claude plugin validate` (or `/plugin validate`) accepts the plugin and the marketplace, and that `/plugin marketplace add` of this checkout and the install give Claude Code the Foreman tools with Foreman running, and none with it stopped.
+
+## interview-2dc18c82: move the factory pin (issue 1c3f1c12)
+
+One commit of the factory, `5f5197d5c09957e803d8a20e124c4d2f763e3893`, fixes a
+step command keeping another's input open on a Mac. It changes only
+`harness/src/main.rs`. Foreman moves to it; no Foreman code, page or data changes.
+
+- **Pins**: two. `justfile`, recipe `harness` (`--rev`), and `Cargo.lock`, the
+  `factory` package, moved with `cargo update -p factory --precise <hash>`.
+  `Cargo.toml` names no revision and stays as it is. No other package in the lock
+  moves.
+- **Rebuilding the harness**: the recipe builds only when
+  `target/harness/bin/harness` is missing, so remove `target/harness` and run
+  `just harness`. The recipe itself is not changed ("No other change"), so any
+  other checkout that already has the old program keeps it until it is removed
+  the same way.
+- **Structure, data, pages, stack**: unchanged.
+- **Tests**: `just walk tests/interview-2dc18c82.spec`, with `HARNESS` as
+  `walk-run` sets it (the rebuilt `target/harness/bin/harness`). The stage with
+  held steps uses the steps program of a test folder, like the earlier journeys;
+  the fault was intermittent, so one passing run does not alone prove the fix.
+- **Issue**: resolve 1c3f1c12 after the lock, the justfile and the rebuilt
+  harness are in place and the tests pass.
