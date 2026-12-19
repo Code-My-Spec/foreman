@@ -287,7 +287,12 @@ test('interview-5e2bc4e1: stage 1 plain-steps', async () => {
 
   // Each step shows its name, who does it, and where each of its outcomes sends the work back.
   const text = await screen();
-  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(text, `step ${n}`).toContain(n);
+  // The steps are folded away until the stations are opened.
+  const withSteps = await page.evaluate(() => {
+    document.querySelectorAll('details').forEach((d) => (d.open = true));
+    return document.body.innerText.toLowerCase();
+  });
+  for (const n of ['write', 'lint', 'read', 'push', 'confirm']) expect(withSteps, `step ${n}`).toContain(n);
   expect(text.match(/rejected/g)?.length, 'the rail shows rejected').toBe(1);
   expect(text.match(/failed/g)?.length, 'the rail shows failed once: publishing back to reviewing').toBe(1);
 

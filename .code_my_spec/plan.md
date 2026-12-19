@@ -492,3 +492,38 @@ lost, only moved off the screen.
 Not tried yet. To try by the builder: whether the chat's frame honours the meta
 refresh; how the board reads at 1024 and 1280 px, in light and dark, with the
 eight-at-one-station case (the owner's real factory).
+
+---
+
+# interview-cd056da3: finished work says done, and the cards come first
+
+A change to the board built in interview-360a9229. Same stack, same modules, no new data: `src/server/view.rs` and `src/server/pages.rs` only.
+
+## Structure
+
+1. **`view::factory`** (arrived-is-done). `card_of` says `queued` for a work with no step to run. That is right at a station that has a step waiting to run, and wrong at a station where nothing runs. After the cards are placed and before `order_cards`, a card still `Queued` in a column with no steps (`column.steps` empty) and nobody who does it (`column.who` is `None`) becomes `Mood::Done`, with the word `done`. A work at a station that has a step, or a person, is untouched, so `queued` stays right there. `order_cards` then already counts those cards with the done ones: the latest `SHOWN_DONE` (5) are cards and `more_done` counts the rest. The rule lives in `view`, once; `pages` draws a done card as it does any other.
+2. **`pages` `ColumnView`** (cards-first). The station's steps leave the head. The head holds the station name and who does it only, so every column's head is the same height and the cards start right under it, level across columns. A station with steps gets, below its cards in the same column, a native `<details>` with a short `<summary>` (the word "steps" and their number) and the steps inside it, in the light style the steps already have. It is closed when the page is drawn. A station with no steps gets nothing. No script, link, form, button or field is added: opening is the browser's own.
+3. `desk`, `mcp`, `plant`, `folder`, `store`: unchanged.
+
+## Data
+
+Nothing new is kept.
+
+## Pages
+
+`GET /screen`, as before. The meta refresh redraws the page every few seconds and closes an open station each time; that is accepted for a page that is for looking, and is the reason the steps sit below the cards and not above them.
+
+## Stages to modules
+
+| Stage | Where it happens |
+|---|---|
+| arrived-is-done | `view::factory` (the done rule for a column where nothing runs), `view::order_cards` (latest five and the count); `pages` `CardView` |
+| cards-first | `pages` `ColumnView` (head without steps; steps folded in `<details>` below the cards); the grid rows already put the cards in one row under the heads |
+
+## Tests this changes
+
+None of the older journeys read the steps on the screen since they moved to `show_work` in chat. A test that reads a station's steps from the head must open the station first.
+
+## Findings
+
+Not tried yet. To try by the builder: the owner's marketing factory (fifteen works at `measured`, an edit station with ten steps), light and dark, 1024 and 1280 px; and whether the refresh closing an open station is a nuisance.

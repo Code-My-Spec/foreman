@@ -1,0 +1,24 @@
+title: The board shows finished work as done and puts the cards first
+slug: interview-cd056da3
+priority: P1
+after: []
+stages:
+  - id: arrived-is-done
+    name: A work that arrived where nothing runs says done
+    done_when: >-
+      A work that has arrived at a station with nothing to run, which nobody
+      does, is a card that says "done" in the done colour, never "queued";
+      only at such a station: a work waiting for a step that will run still
+      says "queued"; such works are counted with the done works, so the
+      latest five are shown in that column and a count says how many more
+      there are; nothing on the board changes a work.
+  - id: cards-first
+    name: The cards start right under the station and who does it
+    done_when: >-
+      In every column the first card starts right under the station's name and
+      who does it, at the same height across all columns, however many steps
+      a station has; a station's steps are folded away and shown only when
+      the owner opens that station, so they take no room above or among the
+      cards; a station with ten steps pushes no card down; opening a station
+      is done in the page itself, and the board still has no button, field,
+      link or script that changes anything.

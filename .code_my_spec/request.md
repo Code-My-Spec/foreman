@@ -91,3 +91,17 @@ Two mocks to take from, the rail from the first and the cards from the second:
 - Done works pile up in the last column. Show them all, or the latest few and a count? The latest few, and a count of the rest.
 - In a column, which card comes first? Waiting on a person first, then the oldest first.
 - Light or dark: should the board follow your computer's setting? Yes, follow my computer's setting.
+
+## interview-cd056da3
+
+I opened my real marketing factory on the new board. Two things are wrong.
+
+1. Fifteen works that have finished sit at the last station, measured, and every card says QUEUED. They are done: each arrived at measured, and measured has nothing to run and nobody does it. A work that has arrived at a station with nothing to run should say done, and the latest-few-and-a-count rule for done works should apply to them.
+
+2. The list of steps under each station pushes the cards far down the page. My edit station has ten steps, so the first card in every column starts below all ten. I open the board to see the work. Cards should start right under the station's name and who does it, level across all columns, and the steps should take no room unless I want them (they can sit below the cards or fold away, whichever is simpler).
+
+### Answers, round 1 (interview-cd056da3)
+
+- Is this what you want built? Yes, that is right.
+- Where should the steps go? Folded away, shown only if you ask. I looked at the board and asked what the list of words was, so they should not show until I open a station.
+- Should a station with nothing to run always count its works as done? Yes, only at a station with nothing to run.
