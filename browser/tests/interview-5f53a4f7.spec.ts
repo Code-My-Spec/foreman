@@ -147,6 +147,28 @@ async function travelers(dir: string): Promise<string> {
   return JSON.stringify(await r.json());
 }
 
+// The factory moves a finished work on to the next station a moment after the board already shows
+// it done. "Nothing on the board changes a work" is only checkable once the factory has stopped
+// moving them: wait until the works have not changed for several seconds.
+async function settled(dir: string): Promise<string> {
+  let last = '';
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await travelers(dir);
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since >= 4_000;
+      },
+      { message: 'the factory has stopped moving the works', timeout: 60_000, intervals: [500] },
+    )
+    .toBe(true);
+  return last;
+}
+
 async function waitsFor(names: string[]) {
   await expect
     .poll(async () => (await say('waiting')).toLowerCase(), { message: `${names.join(', ')} wait on the owner`, timeout: 60_000, intervals: [300, 500, 1000] })
@@ -289,7 +311,7 @@ test('interview-5f53a4f7: stage 1 done-latest-three', async () => {
 
   // Nothing on the board changes a work.
   await noControls();
-  const kept = await travelers(dir);
+  const kept = await settled(dir);
   for (const k of Object.values(all)) {
     if (k) await page.mouse.click((k.left + k.right) / 2, (k.top + k.bottom) / 2);
   }
@@ -486,7 +508,7 @@ test('interview-5f53a4f7: stage 2 crowded-compact', async () => {
 
     // The board still has nothing that changes anything.
     await noControls();
-    const kept = await travelers(dir);
+    const kept = await settled(dir);
     for (const n of crowd) {
       const k = at(n);
       await page.mouse.click((k.left + k.right) / 2, (k.top + k.bottom) / 2);
