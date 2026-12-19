@@ -30,12 +30,13 @@ function servers(setting: any): Record<string, any> {
   return setting && typeof setting.mcpServers === 'object' && setting.mcpServers !== null ? setting.mcpServers : setting;
 }
 
-function filesUnder(dir: string): string[] {
+// Every file under `dir`, each named by its path from `root` (the folder first asked about).
+function filesUnder(dir: string, root: string = dir): string[] {
   const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...filesUnder(full));
-    else out.push(path.relative(dir, full));
+    if (entry.isDirectory()) out.push(...filesUnder(full, root));
+    else out.push(path.relative(root, full));
   }
   return out.sort();
 }
