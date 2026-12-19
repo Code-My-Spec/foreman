@@ -140,3 +140,10 @@ This replaces the "steps stay open when the board refreshes" part of my last req
 ## interview-6aa71f6c
 
 On the board, when a station is crowded and its cards become one line each, the name of the work is cut to its first letter. With eight stations on a 1280 wide screen, the sixteen works waiting at one station read "o", "b", "b", "s"... beside "WAITING ON JOHN", so I cannot tell which work is which. I want to be able to read the name of each work in a crowded station. The state can give up room for it: when every one-line card in a station says the same thing, I do not need it repeated in full on every line. Hovering a line should show the full name.
+
+### Answers, round 1 (interview-6aa71f6c)
+
+- Is this what you want built? Yes, that is right.
+- Where should the shared state be written once? Once, in a small line at the top of the station, such as all waiting on John.
+- When the lines in a station are not all the same, what should each line show? Each line keeps its colour; only the lines that differ from most say their state in words.
+- What if a name is longer than the line? Cut it with three dots at the end only when it really does not fit; hovering shows all of it.
