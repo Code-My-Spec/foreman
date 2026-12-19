@@ -178,3 +178,7 @@ Add a Claude Code plugin to this repo, in a folder named plugin. Installing it g
 - Is this what you want built? Yes, that is right.
 - What should the plugin and the marketplace be called when you see them in Claude Code? Both are called foreman.
 - Foreman takes another port when its usual one, 4747, is busy. What should the README say about that? One short line: the plugin looks at port 4747, so free that port if Foreman prints another address.
+
+## interview-2800b1bd
+
+Add one skill named setup to the Claude Code plugin in the plugin folder. It is for the person who added the plugin but has no Foreman tools, or who asks how to set Foreman up. It tells Claude, in a few plain lines: Foreman runs on this machine (a Mac with Apple silicon for now); install it with `brew install code-my-spec/tap/foreman`; start it by typing `foreman` in a folder that holds a factory, which prints the board address and the address Claude Code uses; the plugin looks at port 4747; after starting it, the Foreman tools appear (reconnect the plugin's server with /mcp if they do not). Claude may run the brew command and start foreman for the person after asking them. Nothing else changes. Also take out the marketplace listing in this repo (.claude-plugin/marketplace.json) and its README lines: the plugin is listed in the CodeMySpec marketplace instead, so the README says to add it with `/plugin marketplace add Code-My-Spec/plugins` and `/plugin install foreman@codemyspec`.
