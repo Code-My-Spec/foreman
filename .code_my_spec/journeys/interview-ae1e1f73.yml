@@ -1,0 +1,28 @@
+title: The board changes in place and never reloads itself
+slug: interview-ae1e1f73
+priority: P1
+after: []
+stages:
+  - id: never-reloads
+    name: The page never reloads itself
+    done_when: >-
+      With the board open and nothing on the line changing, the page does not
+      reload itself and nothing on it changes or flickers, however long it is
+      left open; the scroll position and every station the owner opened stay
+      exactly as they were.
+  - id: changes-in-place
+    name: A change on the line shows in place within about two seconds
+    done_when: >-
+      When a work moves to another station, starts waiting on a person,
+      finishes or goes to the hold, within about 2 seconds only that part of
+      the board changes, in place and without the page reloading; the other
+      cards are untouched, the scroll position and every station the owner
+      opened stay as they were; the page only reads, so the board still has
+      no button, field or link that changes anything.
+  - id: out-of-touch
+    name: The board says so when it is out of touch
+    done_when: >-
+      When the board loses touch with Foreman, a small quiet note says the
+      board is not up to date and the cards stay as they were; when touch
+      returns the note goes away and the board shows the line as it now is,
+      without the page reloading.

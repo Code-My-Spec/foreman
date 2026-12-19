@@ -656,6 +656,7 @@ test('interview-360a9229: stage 5 board-stays-current', async () => {
   await expect(body, 'a work that ends its step and moves on shows it: done').toContainText(/\bdone\b/i, SOON);
   await say('order_work', { kind: 'post', name: 'kiln', about: 'to be stopped' });
   await expect(body).toContainText(/kiln/i, SOON);
+  await waitsFor(['kiln']);
   await say('yes', { name: 'kiln' });
   await expect(body, 'a work stopped at the hold shows why').toContainText(/the server refused the upload/i, SOON);
   await noControls();
