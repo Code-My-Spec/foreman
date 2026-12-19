@@ -1,0 +1,19 @@
+title: A step is not left working by another that started beside it
+slug: interview-2dc18c82
+priority: P1
+after: []
+stages:
+  - id: factory-pin-moved
+    name: Foreman is built on the factory revision with the fix
+    done_when: >-
+      Every place that pins the factory (the harness install in the justfile
+      and Cargo.lock) names 5f5197d5c09957e803d8a20e124c4d2f763e3893, none
+      names 8ae55398, and the harness in use is rebuilt from that revision.
+      Nothing else changes.
+  - id: step-ends-beside-held-steps
+    name: A step ends while others started beside it are still running
+    done_when: >-
+      The owner orders several pieces of work at once, and the steps of some of
+      them are held still running. Every other piece moves on from its step on
+      the screen while those are still held, and never stays working until one
+      of them ends.
