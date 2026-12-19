@@ -254,17 +254,18 @@ test('interview-cd056da3: stage 1 arrived-is-done', async () => {
     const text = await screen();
     expect(text, 'no work says queued').not.toMatch(/\bqueued\b/);
 
-    // The latest five of the works that arrived say done, in the last column.
+    // The latest three of the works that arrived say done, in the last column.
     const all = await cards(['slow', ...seven], 'post');
-    const shown = ['cat', 'dog', 'eel', 'fox', 'gnu'];
+    const shown = ['eel', 'fox', 'gnu'];
     for (const n of shown) {
       const k = all[n];
-      expect(k, `${n}, one of the latest five, is a card`).not.toBeNull();
+      expect(k, `${n}, one of the latest three, is a card`).not.toBeNull();
       expect(stateOf(k!), `${n} says done`).toBe('done');
       expect(columnOf(k!, st), `${n} is at measured`).toBe('measured');
     }
-    expect(all.ant, 'ant, older than the latest five, is not shown').toBeNull();
-    expect(all.bee, 'bee, older than the latest five, is not shown').toBeNull();
+    for (const n of ['ant', 'bee', 'cat', 'dog']) {
+      expect(all[n], `${n}, older than the latest three, is not shown`).toBeNull();
+    }
     const slow = all.slow!;
     expect(stateOf(slow), 'a work at a station with a step to run does not say done').toBe('working');
     expect(all.gnu!.sig, 'a done card looks unlike one working').not.toBe(slow.sig);
@@ -274,11 +275,11 @@ test('interview-cd056da3: stage 1 arrived-is-done', async () => {
     // A count says how many more there are.
     let counted = false;
     const half = Math.abs(cx(st.measured) - cx(st.making)) / 2;
-    for (const l of await page.getByText(/(^|\D)2(\D|$)/).all()) {
+    for (const l of await page.getByText(/(^|\D)4(\D|$)/).all()) {
       const b = await l.boundingBox();
       if (b && Math.abs(cx(b) - cx(st.measured)) <= half) counted = true;
     }
-    expect(counted, 'the last column says 2 more are done').toBe(true);
+    expect(counted, 'the last column says 4 more are done').toBe(true);
 
     // Nothing on the board changes a work.
     await noControls();
