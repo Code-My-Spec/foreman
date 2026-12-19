@@ -178,3 +178,9 @@ Add a Claude Code plugin to this repo, in a folder named plugin. Installing it g
 - Is this what you want built? Yes, that is right.
 - What should the plugin and the marketplace be called when you see them in Claude Code? Both are called foreman.
 - Foreman takes another port when its usual one, 4747, is busy. What should the README say about that? One short line: the plugin looks at port 4747, so free that port if Foreman prints another address.
+
+## interview-2dc18c82
+
+The harness bug in issue 1c3f1c12 is fixed in the factory repo at revision 5f5197d53 (full hash: run git ls-remote https://github.com/Code-My-Spec/factory main). On a Mac a step command started at the same moment as another could keep its input open, so a step stayed working until an unrelated one ended. Move Foreman to that factory revision everywhere it is pinned (the justfile harness install and Cargo.lock), rebuild the harness, and resolve issue 1c3f1c12. No other change. No interview is needed: this is a one-line pin move.
+
+Note: `git ls-remote` gives `5f5197d5c09957e803d8a20e124c4d2f763e3893`, one commit past the old pin and the fix itself; `5f5197d53` above differs in its last character.
