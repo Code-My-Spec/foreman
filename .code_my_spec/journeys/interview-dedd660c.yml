@@ -6,8 +6,9 @@ stages:
   - id: plugin-points-at-foreman
     name: The plugin points Claude Code at the Foreman on this machine
     done_when: >-
-      The folder `plugin` in the repo is a Claude Code plugin whose server
-      setting names one server, Foreman, at http://127.0.0.1:4747/mcp; with
+      The folder `plugin` in the repo is a Claude Code plugin named
+      `foreman` whose server setting names one server, Foreman, at
+      http://127.0.0.1:4747/mcp; with
       the plugin installed, Claude Code has the Foreman tools whenever
       Foreman is running on this machine at that address.
   - id: plugin-holds-nothing-else
@@ -31,12 +32,15 @@ stages:
   - id: repo-is-a-marketplace
     name: The repo itself is a marketplace that lists this one plugin
     done_when: >-
-      The repo is a Claude Code plugin marketplace whose list holds exactly
-      one plugin, the one in the folder `plugin`, so that one command adds the
+      The repo is a Claude Code plugin marketplace named `foreman` whose list
+      holds exactly one plugin, `foreman`, the one in the folder `plugin`, so
+      that one command adds the
       repo as a marketplace and the plugin can then be installed from it.
   - id: readme-says-how
     name: The README says how to start Foreman and how to add the plugin
     done_when: >-
       The README says in a few lines how to start Foreman (type `foreman` in a
       folder that holds a factory) and how to add the plugin (the marketplace
-      command and then installing the plugin).
+      command and then installing the plugin), and has one short line saying
+      that the plugin looks at port 4747, so that port is to be freed if
+      Foreman prints another address.

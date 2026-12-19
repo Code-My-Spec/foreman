@@ -172,3 +172,9 @@ On the board, when a station is crowded and its cards become one line each, the 
 ## interview-dedd660c
 
 Add a Claude Code plugin to this repo, in a folder named plugin. Installing it gives Claude Code the Foreman tools: it points Claude Code at the Foreman running on this machine, at http://127.0.0.1:4747/mcp. It holds nothing else: no copy of Foreman, no factory. Its description says in one or two plain lines what Foreman is and that you start it by typing foreman in a folder that holds a factory. When Foreman is not running, Claude Code simply has no Foreman tools; that is fine. Also make the repo itself a plugin marketplace that lists this one plugin, so one command adds it. Say in the README, in a few lines, how to start Foreman and how to add the plugin.
+
+### Answers, round 1 (interview-dedd660c)
+
+- Is this what you want built? Yes, that is right.
+- What should the plugin and the marketplace be called when you see them in Claude Code? Both are called foreman.
+- Foreman takes another port when its usual one, 4747, is busy. What should the README say about that? One short line: the plugin looks at port 4747, so free that port if Foreman prints another address.
