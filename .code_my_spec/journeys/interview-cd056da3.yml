@@ -8,16 +8,17 @@ stages:
     done_when: >-
       A work that has arrived at a station with nothing to run, which nobody
       does, is a card that says "done" in the done colour, never "queued";
-      such works are counted with the done works, so the latest five are shown
-      in that column and a count says how many more there are; a work that is
-      waiting for a step that will run still says "queued", and nothing on the
-      board changes a work.
+      only at such a station: a work waiting for a step that will run still
+      says "queued"; such works are counted with the done works, so the
+      latest five are shown in that column and a count says how many more
+      there are; nothing on the board changes a work.
   - id: cards-first
     name: The cards start right under the station and who does it
     done_when: >-
       In every column the first card starts right under the station's name and
       who does it, at the same height across all columns, however many steps
-      a station has; the steps take no room above the cards: they sit below
-      the cards or fold away; a station with ten steps pushes no card down;
-      the board still has no button, field, link or script that changes
-      anything.
+      a station has; a station's steps are folded away and shown only when
+      the owner opens that station, so they take no room above or among the
+      cards; a station with ten steps pushes no card down; opening a station
+      is done in the page itself, and the board still has no button, field,
+      link or script that changes anything.
