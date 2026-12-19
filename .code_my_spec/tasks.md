@@ -131,9 +131,9 @@ Passing the six stage tests is the work.
 
 Journey: `interview-2dc18c82`, 2 stages, 4 tasks. The tests are in `browser/tests/interview-2dc18c82.spec.ts` and `tests/journeys/interview_2dc18c82.rs`. Only the two pins change, one line each: stage 1 refuses any other change outside `.code_my_spec/` and the tests.
 
-- [ ] T1101 [interview-2dc18c82] `justfile` recipe `harness`: `--rev 5f5197d5c09957e803d8a20e124c4d2f763e3893` (stage 1 factory-pin-moved)
-- [ ] T1102 [interview-2dc18c82] `Cargo.lock`: `cargo update -p factory --precise 5f5197d5c09957e803d8a20e124c4d2f763e3893`; only that line moves, `Cargo.toml` stays (stage 1 factory-pin-moved)
-- [ ] T1103 [interview-2dc18c82] Remove `target/harness` and run `just harness` (stages 1 factory-pin-moved, 2 step-ends-beside-held-steps)
-- [ ] T1104 [interview-2dc18c82] Run the two stage tests with `just walk tests/interview-2dc18c82.spec`, then the other walks and the static checks; restore `assets/tailwind.css`; resolve issue 1c3f1c12 (stages 1, 2)
+- [X] T1101 [interview-2dc18c82] `justfile` recipe `harness`: `--rev 5f5197d5c09957e803d8a20e124c4d2f763e3893` (stage 1 factory-pin-moved)
+- [X] T1102 [interview-2dc18c82] `Cargo.lock`: `cargo update -p factory --precise 5f5197d5c09957e803d8a20e124c4d2f763e3893`; only that line moves, `Cargo.toml` stays (stage 1 factory-pin-moved)
+- [X] T1103 [interview-2dc18c82] Remove `target/harness` and run `just harness` (stages 1 factory-pin-moved, 2 step-ends-beside-held-steps)
+- [X] T1104 [interview-2dc18c82] Run the two stage tests with `just walk tests/interview-2dc18c82.spec`, then the other walks and the static checks; restore `assets/tailwind.css`; resolve issue 1c3f1c12 (stages 1, 2)
 
 Passing the two stage tests is the work.
