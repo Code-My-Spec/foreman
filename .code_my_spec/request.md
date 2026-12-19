@@ -168,3 +168,7 @@ On the board, when a station is crowded and its cards become one line each, the 
 - Where should the shared state be written once? Once, in a small line at the top of the station, such as all waiting on John.
 - When the lines in a station are not all the same, what should each line show? Each line keeps its colour; only the lines that differ from most say their state in words.
 - What if a name is longer than the line? Cut it with three dots at the end only when it really does not fit; hovering shows all of it.
+
+## interview-dedd660c
+
+Add a Claude Code plugin to this repo, in a folder named plugin. Installing it gives Claude Code the Foreman tools: it points Claude Code at the Foreman running on this machine, at http://127.0.0.1:4747/mcp. It holds nothing else: no copy of Foreman, no factory. Its description says in one or two plain lines what Foreman is and that you start it by typing foreman in a folder that holds a factory. When Foreman is not running, Claude Code simply has no Foreman tools; that is fine. Also make the repo itself a plugin marketplace that lists this one plugin, so one command adds it. Say in the README, in a few lines, how to start Foreman and how to add the plugin.
