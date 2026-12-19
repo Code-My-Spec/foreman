@@ -670,4 +670,4 @@ None of the earlier tests should change: they start the server with `DATABASE_UR
 
 ## Findings
 
-Not tried yet. To try by the builder: that `dx bundle --web --release` leaves the program and `public/` where the recipe copies from, and under what name; that the copied folder runs from another place with the checkout out of reach; that a debug-assertions-off program serves with the content policy as written.
+Tried. `dx bundle --web --release` leaves the program as `target/dx/foreman/release/web/server` and the page files in `.../public/`; `just release` copies them, with the harness, to `dist/foreman/` (`foreman`, `public/`, `harness`), signs both on macOS, and the copy runs from another place with no harness on the PATH and shows its board. Run under cargo (nextest), the dx debug program reads `CARGO_MANIFEST_DIR` and writes its stylesheet as a source path that answers 404; a person's shell has no such variable, and the release program does not read it. A second start finds the first by `~/.foreman/foreman.port` and `/health`. Not tried by hand: the board in Claude's chat after a real install.
