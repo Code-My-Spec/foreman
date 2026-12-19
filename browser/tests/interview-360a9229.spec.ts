@@ -724,7 +724,8 @@ test('interview-360a9229: stage 5 board-stays-current', async () => {
   expect(html, 'the page has no button').not.toMatch(/<button[\s>]/i);
   expect(html, 'the page has no field').not.toMatch(/<(input|select|textarea)[\s>]/i);
   expect(html, 'the page has no link').not.toMatch(/<a[\s>]/i);
-  const kept = await travelers(dir);
+  // The factory moves the last work on a moment after the board shows it: look only once the works stand still.
+  const kept = await settled(dir);
   await screen();
   expect(await travelers(dir), 'looking at the screen changes no work').toBe(kept);
   expect(snapshot(dir), 'nothing in the folder is rewritten').toEqual(before);
