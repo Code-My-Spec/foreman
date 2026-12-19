@@ -1,7 +1,8 @@
 //! Claude Code gets the Foreman tools from one plugin: one test for each stage,
 //! each walking `browser/tests/interview-dedd660c.spec.ts` ("interview-dedd660c:
-//! stage N <id>"). The stages read the plugin, the marketplace and the README
-//! as files of the repo.
+//! stage N <id>"). The stages read the plugin and the README as
+//! files of the repo. Stage 5 (the repo as a marketplace) is retired:
+//! interview-2800b1bd takes its place.
 use crate::common;
 
 // journey: "interview-dedd660c"
@@ -29,12 +30,6 @@ fn interview_dedd660c_stage_3() {
 #[test]
 fn interview_dedd660c_stage_4() {
     common::walk(JOURNEY, &["no-foreman-no-tools"]);
-}
-
-// stage: "repo-is-a-marketplace"
-#[test]
-fn interview_dedd660c_stage_5() {
-    common::walk(JOURNEY, &["repo-is-a-marketplace"]);
 }
 
 // stage: "readme-says-how"
