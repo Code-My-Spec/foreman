@@ -14,7 +14,8 @@ stages:
     done_when: >-
       The skill says in a few plain lines that Foreman runs on this machine (a
       Mac with Apple silicon for now) and is installed with
-      `brew install code-my-spec/tap/foreman`.
+      `brew install code-my-spec/tap/foreman`. On any other machine Claude says
+      Foreman does not run there yet, and does not try to install it.
   - id: setup-says-how-to-start
     name: The skill says how to start Foreman and get its tools
     done_when: >-
@@ -26,7 +27,9 @@ stages:
     name: Claude runs the commands only after asking
     done_when: >-
       The skill says Claude may run the brew command and start `foreman` for
-      the person after asking them, and never without asking.
+      the person after asking them, and never without asking. When the current
+      folder holds no factory, Claude asks which folder holds it and starts
+      `foreman` there.
   - id: plugin-holds-pointer-and-setup
     name: The plugin holds the pointer, its description and the skill
     done_when: >-
