@@ -44,6 +44,7 @@ p { margin: 0.25rem 0; } \
 .rail.first::before { left: 50%; } .rail.last::before { right: 50%; } .rail.first.last::before { display: none; } \
 .dot { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); \
   border: 2px solid var(--arc); } \
+.dot.stock { border-radius: 2px; } \
 .dot.hot { background: var(--waiting); border-color: var(--waiting); animation: pulse 2s ease-in-out infinite; } \
 @keyframes pulse { 50% { box-shadow: 0 0 0 5px var(--waiting-glow); } } \
 @media (prefers-reduced-motion: reduce) { .dot.hot { animation: none; } } \
@@ -236,8 +237,7 @@ fn Board(factory: FactoryView) -> Element {
                     }
                 }
                 for (i, column) in factory.columns.iter().enumerate() {
-                    Rail { index: i, column: column.clone(), first: factory.bands.iter().any(|b| b.from == i),
-                        last: factory.bands.iter().any(|b| b.from + b.span == i + 1) }
+                    Rail { index: i, column: column.clone(), first: i == 0, last: i + 1 == factory.columns.len() }
                 }
                 for (k, back) in factory.backs.iter().enumerate() {
                     div {
@@ -252,6 +252,8 @@ fn Board(factory: FactoryView) -> Element {
                         div { class: "station", "{column.station}" }
                         if let Some(who) = &column.who {
                             div { class: "who", "{who}" }
+                        } else if column.stock {
+                            div { class: "who", "stock" }
                         }
                     }
                     div {
@@ -297,7 +299,11 @@ fn Rail(index: usize, column: Column, first: bool, last: bool) -> Element {
         if first { " first" } else { "" },
         if last { " last" } else { "" }
     );
-    let dot = if hot { "dot hot" } else { "dot" };
+    let dot = match (hot, column.stock) {
+        (true, _) => "dot hot",
+        (false, true) => "dot stock",
+        _ => "dot",
+    };
     rsx! {
         div { class: "{rail}", "data-id": "rail:{index}", style: "grid-column: {index + 1}; grid-row: 2",
             span { class: "{dot}" }

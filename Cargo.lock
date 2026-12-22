@@ -644,7 +644,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1606,7 +1606,7 @@ dependencies = [
 [[package]]
 name = "factory"
 version = "0.1.0"
-source = "git+https://github.com/Code-My-Spec/factory#5f5197d5c09957e803d8a20e124c4d2f763e3893"
+source = "git+https://github.com/Code-My-Spec/factory#c14e0f175beb436a6ecc7fb2a91a47cf991f5f33"
 dependencies = [
  "serde",
 ]

@@ -1,6 +1,6 @@
 //! A factory folder, read and never written: its `factory.json` (the factory's
 //! own config and the program that does each step) and how many hands each
-//! worker has (from the folder's own `up`).
+//! worker has (where the folder's own `up` says).
 use std::path::{Path, PathBuf};
 
 use factory::Config;
@@ -15,7 +15,7 @@ pub struct Opened {
     pub config: Config,
     /// The folder's own step program, as `hooks.perform` says it.
     pub perform: Vec<String>,
-    /// How many hands each worker has.
+    /// How many hands each worker has, where the folder's `up` says; else as many as its lines have places for.
     pub free: Vec<(String, usize)>,
 }
 
@@ -42,6 +42,7 @@ pub fn open(path: &str) -> Result<Opened> {
         Ok(c) => c,
         Err(e) => return refuse(&format!("factory.json does not read: {e}")),
     };
+    let config = config.stocked();
     if let Err(why) = config.validate() {
         return refuse(&format!("factory.json is not a factory: {why}"));
     }
@@ -69,7 +70,7 @@ pub fn open(path: &str) -> Result<Opened> {
     })
 }
 
-/// `--free name=n` as the folder's `up` says them, else one of each worker.
+/// `--free name=n` as the folder's `up` says them.
 fn free_hands(dir: &Path, config: &Config) -> Vec<(String, usize)> {
     let mut said: Vec<(String, usize)> = vec![];
     if let Ok(up) = std::fs::read_to_string(dir.join("up")) {
@@ -83,9 +84,6 @@ fn free_hands(dir: &Path, config: &Config) -> Vec<(String, usize)> {
                 }
             }
         }
-    }
-    if said.is_empty() {
-        said = config.workers.iter().map(|w| (w.name.clone(), 1)).collect();
     }
     said
 }

@@ -1,7 +1,7 @@
 //! What the screen shows, as plain data made from what is kept: a board of the
 //! opened factory folder. A send-back is listed only where the factory's own
 //! line says one exists, and nothing here says a line was agreed.
-use factory::{Config, Factory, State as WorkState, Traveler};
+use factory::{Config, Factory, Line, State as WorkState, Traveler};
 
 use super::folder::{actor, Actor, Opened};
 
@@ -19,9 +19,10 @@ pub struct Screen {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FactoryView {
-    /// A line's name, over the columns of its stations.
+    /// A line's name and how many of it there are, over the columns of its stations.
     pub bands: Vec<Band>,
-    /// One column for each station, in the order of the lines.
+    /// One column for each station, in the order of the lines, and one for each stock: before the line that takes
+    /// from it, or after the last line that ends in it.
     pub columns: Vec<Column>,
     pub backs: Vec<Back>,
     /// How many rows the send-backs need so none lies on another.
@@ -39,6 +40,8 @@ pub struct Band {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Column {
     pub station: String,
+    /// Work rests here for a line to take, the top first; nobody works here.
+    pub stock: bool,
     pub who: Option<String>,
     pub steps: Vec<String>,
     pub cards: Vec<Card>,
@@ -124,7 +127,7 @@ pub struct Stopped {
 }
 
 fn card_of(f: &Factory, t: &Traveler) -> Card {
-    let (mood, words) = if t.state == WorkState::Finished {
+    let (mood, words) = if at_the_end(&f.config, t) {
         (Mood::Done, "done".to_string())
     } else if let Some(step) = f
         .waits(&t.key)
@@ -162,13 +165,36 @@ fn why_stopped(t: &Traveler) -> String {
         )
 }
 
-/// The last station of the route a kind of work takes.
-fn last_station(config: &Config, t: &Traveler) -> Option<String> {
-    config
+/// Finished at the last place of its route: nothing takes it on from there.
+fn at_the_end(config: &Config, t: &Traveler) -> bool {
+    let route = config
         .routing(&t.kind, t.version)
-        .or_else(|| config.latest(&t.kind))
-        .and_then(|r| r.operations.last())
-        .map(|o| o.at.clone())
+        .or_else(|| config.latest(&t.kind));
+    t.state == WorkState::Finished
+        && route
+            .and_then(|r| r.operations.last())
+            .is_none_or(|last| last.at == t.station)
+}
+
+/// Whether a route goes from one of `from` straight to one of `to`.
+fn leads(config: &Config, from: &dyn Fn(&str) -> bool, to: &dyn Fn(&str) -> bool) -> bool {
+    config.routings.iter().any(|r| {
+        r.operations
+            .windows(2)
+            .any(|w| matches!(w, [a, b] if from(&a.at) && to(&b.at)))
+    })
+}
+
+fn on(line: &Line, place: &str) -> bool {
+    line.stations.iter().any(|s| s.name == place)
+}
+
+/// Whether some line takes from `stock`.
+fn feeds_a_line(config: &Config, stock: &str) -> bool {
+    config
+        .lines
+        .iter()
+        .any(|l| leads(config, &|a| a == stock, &|b| on(l, b)))
 }
 
 fn steps_at(config: &Config, station: &str) -> Vec<String> {
@@ -186,19 +212,54 @@ fn steps_at(config: &Config, station: &str) -> Vec<String> {
 fn columns_of(config: &Config) -> (Vec<Band>, Vec<Column>) {
     let mut bands = vec![];
     let mut columns: Vec<Column> = vec![];
-    for line in &config.lines {
+    let stock = |name: &String| Column {
+        station: name.clone(),
+        stock: true,
+        ..Column::default()
+    };
+    let lines: Vec<&Line> = config
+        .lines
+        .iter()
+        .filter(|l| !l.stations.is_empty())
+        .collect();
+    for (i, line) in lines.iter().enumerate() {
+        for name in &config.stocks {
+            let feeds = leads(config, &|a| a == name, &|b| on(line, b));
+            if feeds && !columns.iter().any(|c| c.station == *name) {
+                columns.push(stock(name));
+            }
+        }
         bands.push(Band {
-            name: line.name.clone(),
+            name: match line.count {
+                0 => line.name.clone(),
+                n => format!("{} × {n}", line.name),
+            },
             from: columns.len(),
             span: line.stations.len(),
         });
         for s in &line.stations {
             columns.push(Column {
                 station: s.name.clone(),
-                who: s.worker.clone(),
+                who: Some(s.worker.clone()),
                 steps: steps_at(config, &s.name),
                 ..Column::default()
             });
+        }
+        // Where work ends up stands after the last line that puts work there.
+        let puts = |l: &Line, name: &str| leads(config, &|a| on(l, a), &|b| b == name);
+        for name in &config.stocks {
+            if puts(line, name)
+                && !feeds_a_line(config, name)
+                && !lines.iter().skip(i + 1).any(|l| puts(l, name))
+            {
+                columns.push(stock(name));
+            }
+        }
+    }
+    // A stock no route goes through.
+    for name in &config.stocks {
+        if !columns.iter().any(|c| c.station == *name) {
+            columns.push(stock(name));
         }
     }
     (bands, columns)
@@ -291,21 +352,18 @@ pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
                 });
                 continue;
             }
-            let at = if finished {
-                last_station(config, t).unwrap_or_else(|| t.station.clone())
-            } else {
-                t.station.clone()
-            };
-            let at = columns.iter().position(|c| c.station == at).unwrap_or(0);
+            let at = columns
+                .iter()
+                .position(|c| c.station == t.station)
+                .unwrap_or(0);
             if let Some(column) = columns.get_mut(at) {
                 column.cards.push(card_of(&f, t));
             }
         }
     }
     for column in &mut columns {
-        // At a station where nothing runs and nobody works, a work that has
-        // arrived has nothing left to wait for: it is done.
-        if column.steps.is_empty() && column.who.is_none() {
+        // Waiting in stock is on word from outside, with nothing left for the factory to do: it is done.
+        if column.stock && !feeds_a_line(config, &column.station) {
             for card in column.cards.iter_mut().filter(|c| c.mood == Mood::Queued) {
                 card.mood = Mood::Done;
                 card.words = "done".to_string();
@@ -325,5 +383,47 @@ pub fn factory(opened: &Opened, travelers: &[Traveler]) -> FactoryView {
         backs,
         back_lanes,
         hold,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stock_stands_before_the_line_that_takes_from_it_and_what_rests_there_is_not_done() {
+        let config: Config = serde_json::from_str(
+            r#"{"stocks": ["orders", "specs", "landed"],
+                "lines": [{"name": "product", "count": 1, "stations": [{"name": "specify", "worker": "writer"}]},
+                          {"name": "production", "count": 4, "stations": [{"name": "build", "worker": "coder"}]}],
+                "workers": [{"name": "writer"}, {"name": "coder"}],
+                "workflows": [{"name": "write", "steps": [{"name": "write", "actor": "agent"}]}],
+                "routings": [{"kind": "app", "version": 1, "operations": [{"at": "orders"}, {"at": "specify", "run": "write"},
+                    {"at": "specs"}, {"at": "build", "run": "write"}, {"at": "landed"}]}]}"#,
+        )
+        .unwrap();
+        let mut f = Factory::new(config.clone()).unwrap();
+        f.place("app", "a", "specs").unwrap();
+        f.place("app", "b", "landed").unwrap();
+        let opened = Opened {
+            path: "".into(),
+            config,
+            perform: vec![],
+            free: vec![],
+        };
+        let seen = factory(&opened, &f.travelers);
+
+        let names: Vec<&str> = seen.columns.iter().map(|c| c.station.as_str()).collect();
+        assert_eq!(names, ["orders", "specify", "specs", "build", "landed"]);
+        let bands: Vec<(&str, usize)> = seen
+            .bands
+            .iter()
+            .map(|b| (b.name.as_str(), b.from))
+            .collect();
+        assert_eq!(bands, [("product × 1", 1), ("production × 4", 3)]);
+        assert_eq!(
+            (seen.columns[2].cards[0].mood, seen.columns[4].cards[0].mood),
+            (Mood::Queued, Mood::Done)
+        );
     }
 }
