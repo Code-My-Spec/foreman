@@ -113,7 +113,7 @@ walk *args: walk-build
 # Cargo is asked every time: it keeps a harness of the pinned revision, and
 # builds again one of another revision or one that is gone.
 harness:
-    cargo install --git https://github.com/Code-My-Spec/factory --rev c14e0f175beb436a6ecc7fb2a91a47cf991f5f33 --locked --root target/harness harness
+    cargo install --git https://github.com/Code-My-Spec/factory --rev 98e9ed337c1b3c7fbb30e1ae28c63f3902cd1756 --locked --root target/harness harness
 
 # One folder that runs from anywhere: `dist/foreman/` holds the program
 # (`foreman`), its page files (`public/`) and the factory's harness, and nothing
