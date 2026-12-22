@@ -1606,7 +1606,7 @@ dependencies = [
 [[package]]
 name = "factory"
 version = "0.1.0"
-source = "git+https://github.com/Code-My-Spec/factory#98e9ed337c1b3c7fbb30e1ae28c63f3902cd1756"
+source = "git+https://github.com/Code-My-Spec/factory#ad752482887e6ebdd8fe05d56401b520009e309c"
 dependencies = [
  "serde",
 ]

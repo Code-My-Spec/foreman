@@ -7,7 +7,7 @@ stages:
     name: Foreman is built on the factory revision with the fix
     done_when: >-
       Every place that pins the factory (the harness install in the justfile
-      and Cargo.lock) names 98e9ed337c1b3c7fbb30e1ae28c63f3902cd1756, none
+      and Cargo.lock) names ad752482887e6ebdd8fe05d56401b520009e309c, none
       names 8ae55398, and the harness in use is rebuilt from that revision.
       Nothing else changes.
   - id: step-ends-beside-held-steps

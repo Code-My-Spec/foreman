@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import { slide } from '../world';
 
 const REPO = path.resolve(process.cwd(), '..'); // a walk runs in browser/
-const NEW = '98e9ed337c1b3c7fbb30e1ae28c63f3902cd1756';
+const NEW = 'ad752482887e6ebdd8fe05d56401b520009e309c';
 const OLD = '8ae55398';
 const BRANCH = 'interview/interview-2dc18c82';
 
