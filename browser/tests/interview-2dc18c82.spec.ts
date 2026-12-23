@@ -9,7 +9,8 @@ import * as path from 'node:path';
 import { slide } from '../world';
 
 const REPO = path.resolve(process.cwd(), '..'); // a walk runs in browser/
-const NEW = 'ad752482887e6ebdd8fe05d56401b520009e309c';
+// The revision the app is built on: the harness it runs must be of the same one.
+const NEW = fs.readFileSync(path.join(REPO, 'Cargo.lock'), 'utf8').match(/Code-My-Spec\/factory#([0-9a-f]{40})/)![1];
 const OLD = '8ae55398';
 const BRANCH = 'interview/interview-2dc18c82';
 

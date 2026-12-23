@@ -1606,7 +1606,7 @@ dependencies = [
 [[package]]
 name = "factory"
 version = "0.1.0"
-source = "git+https://github.com/Code-My-Spec/factory#ad752482887e6ebdd8fe05d56401b520009e309c"
+source = "git+https://github.com/Code-My-Spec/factory#24391e17fe3ed88e4ce83185901f6822a4c369e9"
 dependencies = [
  "serde",
 ]
@@ -1659,7 +1659,7 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "foreman"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
